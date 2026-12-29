@@ -514,13 +514,17 @@ async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});loa
 async function saveBrand(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({dash_title:sDashTitle.value||"Home Dashboard",dash_icon:sDashIco.value||"🏠",show_clock:chkClock.checked?"1":"0",show_events:chkEvents.checked?"1":"0",show_status:chkStatus.checked?"1":"0",alarm_sound:chkGong.checked?"1":"0"})});load()}
 async function testNtfy(){if(typeof chkGong!=="undefined"&&chkGong.checked)playGong();const r=await fetch("/api/ntfy/test",{method:"POST",body:JSON.stringify({url:sNtfy.value})});const res=await r.json();alert(r.ok?"Push erfolgreich gesendet!":"Fehler: "+(res.error||r.status))}
 function renderUsers(){
-  const visProfs=S.profiles.filter(p=>!p.hidden||p.id===S.profile.id);
+  const visProfs=(S.profiles||new Array(0)).filter(p=>!p.hidden||p.id===S.profile.id);
   profSel.innerHTML=visProfs.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+esc(p.name)+'</option>').join("");
   userList.innerHTML="";
-  S.profiles.forEach(p=>{
+  (S.profiles||new Array(0)).forEach(p=>{
     const row=document.createElement("div");row.className="urow";
     const left=document.createElement("div");left.className="row";left.style.gap="8px";
-    left.innerHTML='<span class="av-img">'+renderAvHtml(p.avatar)+'</span><span>'+esc(p.name)+'</span>'+(p.hidden?'<span style="font-size:.72rem;color:var(--mut)">(ausgeblendet)</span>':'');
+    const av=document.createElement("span");av.className="av-img";
+    if(p.avatar&&p.avatar.startsWith("/")){const img=document.createElement("img");img.src=p.avatar;av.appendChild(img);}else{av.textContent=p.avatar||"👤";}
+    const nm=document.createElement("span");nm.textContent=p.name;
+    left.append(av,nm);
+    if(p.hidden){const h=document.createElement("span");h.style.cssText="font-size:.72rem;color:var(--mut)";h.textContent="(ausgeblendet)";left.appendChild(h);}
     const right=document.createElement("div");right.className="row";right.style.gap="4px";
     const avBtn=document.createElement("button");avBtn.type="button";avBtn.title="Avatar";avBtn.textContent="🖼️";
     const avInp=document.createElement("input");avInp.type="file";avInp.accept="image/*";avInp.hidden=true;avInp.onchange=()=>uploadMedia("avatar",p.id,avInp);
@@ -529,16 +533,16 @@ function renderUsers(){
     right.append(avBtn,avInp,visBtn);
     if(p.id!==1){
       const pinBtn=document.createElement("button");pinBtn.type="button";pinBtn.title="PIN-Schutz";pinBtn.textContent=p.has_pin?"🔒":"🔓";pinBtn.onclick=()=>openPinSetup(p.id,p.has_pin?1:0,p.name);
-      right.append(pinBtn);
+      right.appendChild(pinBtn);
     }
     const renBtn=document.createElement("button");renBtn.type="button";renBtn.textContent="✏️";renBtn.onclick=()=>renProf(p.id,p.name);
     right.append(renBtn);
     if(p.id!==1){
       const delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="🗑️";delBtn.onclick=()=>delProf(p.id);
-      right.append(delBtn);
+      right.appendChild(delBtn);
     }
     row.append(left,right);
-    userList.append(row);
+    userList.appendChild(row);
   });
 }
 function render(){
