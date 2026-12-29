@@ -21,7 +21,7 @@ header,.top-actions,.sh,.wb{display:flex;flex-wrap:wrap;justify-content:space-be
 button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:var(--acc-txt,#f8fafc);font-weight:600;border:none}button.act{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .av-pill{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--brd);border-radius:8px;padding:3px 8px}
 .av-img{width:24px;height:24px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font-size:1rem}
-.top-widgets{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px;margin-bottom:20px}.sb{position:relative}.shist{display:none;position:absolute;top:100%;left:0;right:80px;background:var(--card);border:1px solid var(--brd);border-radius:8px;margin-top:4px;z-index:40;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}.shist-row{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;font-size:.86rem;cursor:pointer;border-bottom:1px solid var(--brd)}.shist-row:hover{background:var(--hov)}.clk-box{background:var(--tile-bg,var(--card));color:var(--tile-txt,var(--txt));border:1px solid var(--brd);border-radius:12px;padding:14px 20px;display:flex;flex-direction:column;justify-content:center;min-width:190px;cursor:pointer;transition:.15s}.clk-box:hover{border-color:var(--acc)}.clk-t{font-size:1.65rem;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}.clk-d{font-size:.82rem;color:var(--mut)}.ev-bar{background:var(--tile-bg,var(--card));color:var(--tile-txt,var(--txt));border:1px solid var(--brd);border-radius:12px;padding:12px 18px;margin-bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.ev-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ev-chip{background:var(--bg);border:1px solid var(--brd);border-radius:8px;padding:5px 10px;font-size:.84rem;display:flex;align-items:center;gap:6px}.wb{flex:1;min-width:300px;margin-bottom:0;background:var(--tile-bg,var(--card));color:var(--tile-txt,var(--txt));border:1px solid var(--brd);border-radius:12px;padding:14px 18px;margin-bottom:20px;cursor:pointer;transition:.15s}
+.top-widgets{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-bottom:20px}.sb{position:relative}.shist{display:none;position:absolute;top:100%;left:0;right:80px;background:var(--card);border:1px solid var(--brd);border-radius:8px;margin-top:4px;z-index:40;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}.shist-row{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;font-size:.86rem;cursor:pointer;border-bottom:1px solid var(--brd)}.shist-row:hover{background:var(--hov)}.clk-box{background:var(--tile-bg,var(--card));color:var(--tile-txt,var(--txt));border:1px solid var(--brd);border-radius:12px;padding:14px 20px;display:flex;flex-direction:column;justify-content:center;min-width:190px;cursor:pointer;transition:.15s}.clk-box:hover{border-color:var(--acc)}.clk-t{font-size:1.65rem;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}.clk-d{font-size:.82rem;color:var(--mut)}.ev-bar{background:var(--tile-bg,var(--card));color:var(--tile-txt,var(--txt));border:1px solid var(--brd);border-radius:12px;padding:12px 18px;margin-bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.ev-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ev-chip{background:var(--bg);border:1px solid var(--brd);border-radius:8px;padding:5px 10px;font-size:.84rem;display:flex;align-items:center;gap:6px}.wb{flex:1;min-width:300px;margin-bottom:0;background:var(--tile-bg,var(--card));color:var(--tile-txt,var(--txt));border:1px solid var(--brd);border-radius:12px;padding:14px 18px;margin-bottom:20px;cursor:pointer;transition:.15s}
 .wb:hover{background:var(--tile-hov,var(--hov));border-color:var(--acc)}
 .wm{display:flex;flex-wrap:wrap;gap:22px}.mv{font-size:1.25rem;font-weight:700;color:var(--acc)}.ml{font-size:.75rem;color:var(--mut)}
 .cat-sec{border-radius:10px}.edit-cat-sec{border:1px dashed var(--brd);padding:8px 12px;margin-top:12px}.sh{margin:16px 0 10px}
@@ -57,7 +57,7 @@ body.edit .top-widgets > div:active{cursor:grabbing!important}
 .sbar-fill{height:100%;border-radius:99px;background:var(--acc);transition:width .35s ease}
 .top-widgets > div{position:relative;box-sizing:border-box}
 body.edit .top-widgets > div{border-style:dashed;border-color:var(--acc)}
-.w-resizer{display:none;position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:ew-resize;color:var(--acc);font-size:.75rem;align-items:flex-end;justify-content:flex-end;padding:0 3px 1px 0;user-select:none;z-index:5}body.edit .w-resizer{display:flex}
+.w-resizer{display:none;position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;color:var(--acc);font-size:.75rem;align-items:flex-end;justify-content:flex-end;padding:0 3px 1px 0;user-select:none;z-index:5}body.edit .w-resizer{display:flex}
 </style></head><body>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -400,32 +400,42 @@ document.addEventListener("keydown",e=>{
 function initWidgetResize(){
   const bar=document.querySelector(".top-widgets");
   if(!bar)return;
-  const savedW=JSON.parse(localStorage.getItem("top_widget_widths")||"{}");
+  const saved=JSON.parse(localStorage.getItem("top_widget_sizes")||"{}");
   bar.querySelectorAll(":scope > div").forEach(box=>{
-    if(box.id&&savedW[box.id]){
-      box.style.setProperty("width",savedW[box.id],"important");
-      box.style.setProperty("flex","0 0 "+savedW[box.id],"important");
+    if(box.id&&saved[box.id]){
+      if(saved[box.id].w){box.style.setProperty("width",saved[box.id].w,"important");box.style.setProperty("flex","0 0 "+saved[box.id].w,"important");}
+      if(saved[box.id].h){box.style.setProperty("height",saved[box.id].h,"important");box.style.setProperty("min-height",saved[box.id].h,"important");}
     }
     if(box.querySelector(".w-resizer"))return;
     const h=document.createElement("span");
-    h.className="w-resizer";h.textContent="◢";h.title="Breite ziehen";
+    h.className="w-resizer";h.textContent="◢";h.title="Ziehen: Größe ändern | Doppelklick: Standard";
+    h.addEventListener("dblclick",e=>{
+      e.preventDefault();e.stopPropagation();
+      box.style.removeProperty("width");box.style.removeProperty("flex");box.style.removeProperty("height");box.style.removeProperty("min-height");
+      const cur=JSON.parse(localStorage.getItem("top_widget_sizes")||"{}");
+      delete cur[box.id];
+      localStorage.setItem("top_widget_sizes",JSON.stringify(cur));
+    });
     h.addEventListener("mousedown",e=>{
       e.preventDefault();e.stopPropagation();
       box.setAttribute("draggable","false");
-      const startX=e.clientX,startW=box.getBoundingClientRect().width;
+      const rect=box.getBoundingClientRect(),startX=e.clientX,startY=e.clientY,startW=rect.width,startH=rect.height;
       const onMove=ev=>{
         const nw=Math.max(170,Math.round(startW+(ev.clientX-startX)))+"px";
+        const nh=Math.max(64,Math.round(startH+(ev.clientY-startY)))+"px";
         box.style.setProperty("width",nw,"important");
         box.style.setProperty("flex","0 0 "+nw,"important");
+        box.style.setProperty("height",nh,"important");
+        box.style.setProperty("min-height",nh,"important");
       };
       const onUp=()=>{
         document.removeEventListener("mousemove",onMove);
         document.removeEventListener("mouseup",onUp);
         box.setAttribute("draggable","true");
         if(box.id){
-          const cur=JSON.parse(localStorage.getItem("top_widget_widths")||"{}");
-          cur[box.id]=box.style.width;
-          localStorage.setItem("top_widget_widths",JSON.stringify(cur));
+          const cur=JSON.parse(localStorage.getItem("top_widget_sizes")||"{}");
+          cur[box.id]={w:box.style.width,h:box.style.height};
+          localStorage.setItem("top_widget_sizes",JSON.stringify(cur));
         }
       };
       document.addEventListener("mousemove",onMove);
