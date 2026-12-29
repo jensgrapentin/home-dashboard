@@ -831,4 +831,18 @@ function updAutoThemeBox(){
   if(darkList.some(x=>x[0]===at.night))autoNightSel.value=at.night;
 }
 function switchProf(id){localStorage.setItem("hd_pid",id);load()}
+
+function syncColorPickers(){
+  setTimeout(()=>{
+    const cs=getComputedStyle(document.documentElement);
+    const toHex=c=>{if(!c||!c.startsWith("rgb"))return c||"#1e293b";const m=c.match(/\d+/g);return "#"+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,"0")).join("");};
+    if(typeof cBgPick!=="undefined"&&(!S||!S.profile||!S.profile.card_bg))cBgPick.value=toHex(cs.getPropertyValue("--card").trim());
+    if(typeof cTxtPick!=="undefined"&&(!S||!S.profile||!S.profile.card_txt))cTxtPick.value=toHex(cs.getPropertyValue("--txt").trim());
+    if(typeof cAccPick!=="undefined"&&(!S||!S.profile||!S.profile.accent_col))cAccPick.value=toHex(cs.getPropertyValue("--acc").trim());
+    if(typeof cAccTxtPick!=="undefined"&&(!S||!S.profile||!S.profile.accent_txt))cAccTxtPick.value="#f8fafc";
+  },30);
+}
+const _prevApplyTheme=applyTheme;
+applyTheme=function(t){_prevApplyTheme(t);syncColorPickers();};
+
 </script></body></html>
