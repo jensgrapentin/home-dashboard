@@ -618,16 +618,22 @@ async def preview_bookmarks(file: UploadFile = File(...)):
 @app.post("/api/bookmarks/import-batch")
 async def import_bookmarks_batch(req: Request):
     d = await req.json()
-    c = db(); existing = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}; added = 0
+    c = db()
+    existing = {r["url"]: r["id"] for r in c.execute("SELECT id, url FROM items").fetchall()}
+    added = 0
     for it in d.get("bookmarks", list()):
         url, title = (it.get("url") or "").strip(), (it.get("title") or "").strip()
         cat = (it.get("category") or "Lesezeichen").strip() or "Lesezeichen"
         ico = (it.get("icon") or "🔖").strip() or "🔖"
-        if not url or not title or url in existing: continue
+        if not url or not title: continue
         mx = c.execute("SELECT COALESCE(MAX(sort_order),0)+1 FROM categories").fetchone()[0]
         c.execute("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)", (cat, mx))
-        c.execute("INSERT INTO items (profile_id,kind,category,icon,name,sub,url) VALUES (0,'bookmark',?,?,?,'',?)", (cat, ico, title[:60], url))
-        existing.add(url); added += 1
+        if url in existing:
+            c.execute("UPDATE items SET name=?, category=?, icon=? WHERE id=?", (title[:60], cat, ico, existing[url]))
+        else:
+            c.execute("INSERT INTO items (profile_id,kind,category,icon,name,sub,url) VALUES (0,'bookmark',?,?,?,'',?)", (cat, ico, title[:60], url))
+            existing[url] = -1
+        added += 1
     c.commit(); c.close()
     return {"ok": True, "added": added}
 
