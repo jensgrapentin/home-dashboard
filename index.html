@@ -786,7 +786,6 @@ function toggleUserEmojiBar(id,rowEl){
   });
   rowEl.after(bar);
 }
-}
 
 function getAutoThemes(){
   try{return Object.assign({day:"light",night:"dark"},JSON.parse(localStorage.getItem("hd_auto_themes")||"{}"));}catch(e){return{day:"light",night:"dark"};}
