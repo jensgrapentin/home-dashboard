@@ -131,6 +131,20 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
     <div class="sbox"><div class="lbl" data-i18n="lblBackupBox"></div><div class="row" style="justify-content:space-between"><span style="font-size:.83rem;color:var(--mut)" data-i18n="descBackupBox"></span><div class="row"><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div></div></div>
     <div class="sbox"><div class="g2" style="align-items:end"><div><div class="lbl" style="margin-bottom:4px">Server LAN-IP (Reverse-Proxy)</div><input id="sLanIp" style="width:100%" placeholder="z.B. 192.168.178.10"></div><div class="row" style="justify-content:flex-end"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div></div></div>
   </div>
+  <div class="tpane" id="tHlp">
+    <div class="sbox">
+      <div class="row" style="justify-content:space-between">
+        <div><strong style="font-size:1rem">🏠 Home Dashboard</strong> <span id="aboutVer" style="background:var(--acc);color:var(--acc-txt,#f8fafc);padding:2px 8px;border-radius:6px;font-size:.78rem;font-weight:600;margin-left:6px">...</span></div>
+        <span id="aboutDate" style="font-size:.78rem;color:var(--mut)"></span>
+      </div>
+      <div style="font-size:.82rem;color:var(--mut);line-height:1.45" data-i18n="aboutDesc"></div>
+      <div class="row" style="justify-content:space-between;font-size:.8rem;padding-top:6px;border-top:1px solid var(--brd)">
+        <span>© 2026 Jens Grapentin · <b>MIT License</b></span>
+        <a href="https://github.com" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none;font-weight:600">GitHub Repository ↗</a>
+      </div>
+    </div>
+    <div class="sbox" style="max-height:220px;overflow-y:auto;font-size:.82rem;line-height:1.5" id="helpGuideBox"></div>
+  </div>
 </div></div>
 
 <div class="modal" id="dlgMod" style="z-index:99"><div class="mbox" style="width:360px;min-width:280px;min-height:auto;resize:none;padding:16px">
