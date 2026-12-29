@@ -611,7 +611,7 @@ function renderUsers(){
     left.append(av,nm);
     if(Number(p.hidden)===1){const h=document.createElement("span");h.style.cssText="font-size:.72rem;color:var(--mut)";h.textContent="(ausgeblendet)";left.appendChild(h);}
     const right=document.createElement("div");right.className="row";right.style.gap="4px";
-    const emBtn=document.createElement("button");emBtn.type="button";emBtn.title="Emoji wählen";emBtn.textContent="😀";emBtn.onclick=()=>pickUserEmoji(p.id,p.avatar);
+    const emBtn=document.createElement("button");emBtn.type="button";emBtn.title="Emoji wählen";emBtn.textContent="😀";emBtn.onclick=()=>toggleUserEmojiBar(p.id,row);
     const avBtn=document.createElement("button");avBtn.type="button";avBtn.title="Bild hochladen";avBtn.textContent="🖼️";
     const avInp=document.createElement("input");avInp.type="file";avInp.accept="image/*";avInp.hidden=true;avInp.onchange=()=>uploadMedia("avatar",p.id,avInp);
     avBtn.onclick=()=>avInp.click();
@@ -785,5 +785,55 @@ async function ldSys(){
 }
 ldSys();setInterval(ldSys,10000);
 
+
+
+window._unlockedProfs=window._unlockedProfs||{};
+async function askPinPrompt(title,ph){
+  dlgInp.type="password";dlgInp.placeholder=ph||"";
+  const res=await uiPrompt(title,"");
+  dlgInp.type="text";dlgInp.placeholder="";
+  return res;
+}
+async function openPinSetup(id,hasPin,name){
+  const val=await askPinPrompt("🔒 PIN: "+name,"Neuer PIN (leer = entfernen)...");
+  if(val===null)return;
+  await fetch("/api/profiles/"+id+"/pin",{method:"POST",body:JSON.stringify({old_pin:"",new_pin:val.trim()})});
+  if(!val.trim())delete window._unlockedProfs[id];
+  else window._unlockedProfs[id]=1;
+  load();
+}
+async function openPinUnlock(id,name){
+  const val=await askPinPrompt("🔒 "+name,"PIN eingeben...");
+  if(!val)return;
+  const r=await fetch("/api/profiles/"+id+"/unlock",{method:"POST",body:JSON.stringify({pin:val.trim()})});
+  if(!r.ok){alert("Falscher PIN!");return;}
+  window._unlockedProfs[id]=1;
+  localStorage.setItem("hd_pid",id);
+  load();
+}
+function toggleUserEmojiBar(id,rowEl){
+  const old=rowEl.nextElementSibling;
+  if(old&&old.classList.contains("av-em-bar")){old.remove();return;}
+  document.querySelectorAll(".av-em-bar").forEach(x=>x.remove());
+  const bar=document.createElement("div");
+  bar.className="av-em-bar";
+  bar.style.cssText="display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;background:var(--bg);border-radius:8px;margin-top:4px";
+  (typeof AV_EMOJIS!=="undefined"?AV_EMOJIS:["👤","👨","👩","👦","👧","🦊","🐱","🐶","🚀","🌟"]).forEach(em=>{
+    const b=document.createElement("button");b.type="button";b.textContent=em;b.style.cssText="font-size:1.1rem;padding:2px 6px";
+    b.onclick=async()=>{await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({avatar:em})});load();};
+    bar.appendChild(b);
+  });
+  rowEl.after(bar);
+}
+function switchProf(id){
+  const t=(S&&S.profiles||new Array(0)).find(x=>Number(x.id)===Number(id));
+  if(t&&t.has_pin&&!window._unlockedProfs[t.id]){
+    profSel.value=S.profile.id;
+    openPinUnlock(t.id,t.name);
+    return;
+  }
+  localStorage.setItem("hd_pid",id);
+  load();
+}
 
 </script></body></html>
