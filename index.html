@@ -323,50 +323,32 @@ body.edit .top-widgets > div{border-style:dashed;border-color:var(--acc)}
   <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
-<div class="modal" id="pinMod" style="z-index:130"><div class="mbox" style="width:360px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 id="pinModTitle">🔒 PIN</h3><button onclick="closeMod('pinMod')">✕</button></div>
-  <div id="pinOldRow" style="display:none"><input type="password" id="pinOldInp" placeholder="Aktueller PIN..." style="width:100%"></div>
-  <div><input type="password" id="pinNewInp" placeholder="PIN eingeben (leer = entfernen)..." style="width:100%" onkeydown="if(event.key==='Enter')submitPinMod()"></div>
-  <div id="pinErr" style="color:#ef4444;font-size:.8rem;display:none"></div>
-  <div class="row"><button onclick="closeMod('pinMod')" data-i18n="cancel"></button><button class="pri" onclick="submitPinMod()" data-i18n="save"></button></div>
-</div></div>
+
 
 <script>
-let _pinMode="",_pinTargetId=0,_pinHasCur=false;
-function openPinSetup(id,hasPin,name){
-  const prof=(S&&S.profiles||new Array(0)).find(x=>Number(x.id)===Number(id));
-  const realHas=prof?Boolean(prof.has_pin):Boolean(hasPin);
-  _pinMode="set";_pinTargetId=id;_pinHasCur=realHas;
-  pinModTitle.textContent="🔒 PIN: "+name;
-  pinOldRow.style.display="none";
-  pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
-  pinNewInp.placeholder=realHas?"Neuer PIN (leer = PIN löschen)...":"Neuen PIN festlegen...";
-  pinMod.classList.add("open");
-  setTimeout(()=>(realHas?pinOldInp:pinNewInp).focus(),40);
+window._unlockedProfs=window._unlockedProfs||{};
+async function askPinPrompt(title,ph){
+  if(typeof dlgInp!=="undefined"){dlgInp.type="password";dlgInp.placeholder=ph||"";}
+  const res=await uiPrompt(title,"");
+  if(typeof dlgInp!=="undefined"){dlgInp.type="text";dlgInp.placeholder="";}
+  return res;
 }
-function openPinUnlock(id,name){
-  _pinMode="unlock";_pinTargetId=id;_pinHasCur=true;
-  pinModTitle.textContent="🔒 "+name;
-  pinOldRow.style.display="none";pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
-  pinNewInp.placeholder="PIN eingeben...";
-  pinMod.classList.add("open");
-  setTimeout(()=>pinNewInp.focus(),40);
+async function openPinSetup(id,hasPin,name){
+  const val=await askPinPrompt("🔒 PIN: "+name,"Neuer PIN (leer = entfernen)...");
+  if(val===null)return;
+  await fetch("/api/profiles/"+id+"/pin",{method:"POST",body:JSON.stringify({old_pin:"",new_pin:val.trim()})});
+  if(!val.trim())delete window._unlockedProfs[id];
+  else window._unlockedProfs[id]=1;
+  load();
 }
-async function submitPinMod(){
-  pinErr.style.display="none";
-  if(_pinMode==="unlock"){
-    const r=await fetch("/api/profiles/"+_pinTargetId+"/unlock",{method:"POST",body:JSON.stringify({pin:pinNewInp.value})});
-    if(!r.ok){pinErr.textContent="Falscher PIN!";pinErr.style.display="block";return;}
-    setUnlocked(_pinTargetId,true);
-    closeMod("pinMod");
-    switchProf(_pinTargetId);
-  }else{
-    const r=await fetch("/api/profiles/"+_pinTargetId+"/pin",{method:"POST",body:JSON.stringify({old_pin:pinOldInp.value,new_pin:pinNewInp.value})});
-    if(!r.ok){pinErr.textContent="Aktueller PIN stimmt nicht!";pinErr.style.display="block";return;}
-    if(!pinNewInp.value)setUnlocked(_pinTargetId,false);
-    else setUnlocked(_pinTargetId,true);
-    closeMod("pinMod");load();
-  }
+async function openPinUnlock(id,name){
+  const val=await askPinPrompt("🔒 "+name,"PIN eingeben...");
+  if(!val)return;
+  const r=await fetch("/api/profiles/"+id+"/unlock",{method:"POST",body:JSON.stringify({pin:val.trim()})});
+  if(!r.ok){alert("Falscher PIN!");return;}
+  window._unlockedProfs[id]=1;
+  localStorage.setItem("hd_pid",id);
+  load();
 }
 function formatCombo(e){
   if(["Control","Shift","Alt","Meta"].includes(e.key))return "";
@@ -571,7 +553,7 @@ function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.st
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 async function load(){
   S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.host_ip)SERVER_IP=S.host_ip;
-  const _cp=(S.profiles||[]).find(x=>Number(x.id)===Number(S.profile&&S.profile.id))||S.profile;if(_cp&&_cp.has_pin&&!getUnlocked()[_cp.id]){
+  const _cp=(S.profiles||[]).find(x=>Number(x.id)===Number(S.profile&&S.profile.id))||S.profile;if(_cp&&_cp.has_pin&&!window._unlockedProfs[_cp.id]){
     const lockedId=S.profile.id,lockedName=S.profile.name;
     localStorage.setItem("hd_pid","1");
     await load();
@@ -629,23 +611,24 @@ function renderUsers(){
     left.append(av,nm);
     if(Number(p.hidden)===1){const h=document.createElement("span");h.style.cssText="font-size:.72rem;color:var(--mut)";h.textContent="(ausgeblendet)";left.appendChild(h);}
     const right=document.createElement("div");right.className="row";right.style.gap="4px";
-    const avBtn=document.createElement("button");avBtn.type="button";avBtn.title="Avatar";avBtn.textContent="🖼️";
+    const emBtn=document.createElement("button");emBtn.type="button";emBtn.title="Emoji wählen";emBtn.textContent="😀";emBtn.onclick=()=>pickUserEmoji(p.id,p.avatar);
+    const avBtn=document.createElement("button");avBtn.type="button";avBtn.title="Bild hochladen";avBtn.textContent="🖼️";
     const avInp=document.createElement("input");avInp.type="file";avInp.accept="image/*";avInp.hidden=true;avInp.onchange=()=>uploadMedia("avatar",p.id,avInp);
     avBtn.onclick=()=>avInp.click();
     const visBtn=document.createElement("button");visBtn.type="button";visBtn.title="Ein-/Ausblenden";visBtn.textContent=Number(p.hidden)===1?"🙈":"👁️";visBtn.onclick=()=>toggleUserVis(p.id,Number(p.hidden)===1?0:1);
-    right.append(avBtn,avInp,visBtn);
+    right.append(emBtn,avBtn,avInp,visBtn);
     if(p.id!==1){
       const pinBtn=document.createElement("button");pinBtn.type="button";pinBtn.title="PIN-Schutz";pinBtn.textContent=p.has_pin?"🔒":"🔓";pinBtn.onclick=()=>openPinSetup(p.id,p.has_pin?1:0,p.name);
-      right.appendChild(pinBtn);
+      right.append(pinBtn);
     }
     const renBtn=document.createElement("button");renBtn.type="button";renBtn.textContent="✏️";renBtn.onclick=()=>renProf(p.id,p.name);
     right.append(renBtn);
     if(p.id!==1){
       const delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="🗑️";delBtn.onclick=()=>delProf(p.id);
-      right.appendChild(delBtn);
+      right.append(delBtn);
     }
     row.append(left,right);
-    userList.appendChild(row);
+    userList.append(row);
   });
 }
 function render(){
