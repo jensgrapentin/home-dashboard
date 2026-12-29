@@ -78,7 +78,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
     """)
     cols = [r["name"] for r in c.execute("PRAGMA table_info(profiles)").fetchall()]
-    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt","''"),("accent_col", "accent_txt","''"),("accent_txt","''")]:
+    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt","''"),("accent_col", "accent_txt", "accent_txt","''"),("accent_txt","''")]:
         if col not in cols: c.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT DEFAULT {df}")
     ecols = [r["name"] for r in c.execute("PRAGMA table_info(events)").fetchall()]
     if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
@@ -316,7 +316,7 @@ async def add_profile(req: Request):
 @app.post("/api/profile/{pid}")
 async def update_profile(pid: int, req: Request):
     d = await req.json(); c = db()
-    for k in ("name", "theme", "lang", "tile_size", "avatar", "bg_image", "bg_dim", "card_bg", "card_txt", "accent_col", "accent_txt", "hidden_ids", "order_ids"):
+    for k in ("name", "theme", "lang", "tile_size", "avatar", "bg_image", "bg_dim", "card_bg", "card_txt", "accent_col", "accent_txt", "accent_txt", "hidden_ids", "order_ids"):
         if k in d:
             v = json.dumps(d[k]) if isinstance(d[k], list) else d[k]
             c.execute(f"UPDATE profiles SET {k}=? WHERE id=?", (v, pid))
