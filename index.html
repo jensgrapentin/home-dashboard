@@ -238,29 +238,32 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
 <script>
+function getCatOptions(ex){return Array.from(new Set([...(S&&S.categories?S.categories:new Array(0)),...(ex||new Array(0)),"Lesezeichen","System","Cloud & Medien","Technik & IT","Smart Home","Wetter & Funk","3D & Tools","Medien & Streaming","Nachrichten","Shopping","Finanzen"]));}
 let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
   if(!inp.files.length)return;
-  const fd=new FormData();fd.append("file",inp.files[0]);
-  const r=await(await fetch("/api/bookmarks/preview",{method:"POST",body:fd})).json();
-  inp.value="";BM_PREVIEW=r.bookmarks||new Array(0);
-  bmPrevList.innerHTML="";
-  BM_PREVIEW.forEach((b,idx)=>{
-    const row=document.createElement("div");row.className="urow";row.style.cssText="padding:5px 2px;border-bottom:1px solid var(--brd);gap:6px";
-    const chk=document.createElement("input");chk.type="checkbox";chk.className="bm-chk";chk.dataset.idx=idx;chk.checked=!b.exists;
-    const ico=document.createElement("span");ico.className="ico";ico.style.cssText="width:22px;height:22px;font-size:1rem";ico.innerHTML=renderIcoHtml(b.icon);
-    const tInp=document.createElement("input");tInp.value=b.title;tInp.style.cssText="flex:1;padding:5px 8px;font-size:.83rem";tInp.onchange=()=>BM_PREVIEW[idx].title=tInp.value;
-    const cSel=document.createElement("select");cSel.style.cssText="width:155px;padding:5px 6px;font-size:.82rem";
+  try{
+    const fd=new FormData();fd.append("file",inp.files[0]);
+    const r=await(await fetch("/api/bookmarks/preview",{method:"POST",body:fd})).json();
+    inp.value="";BM_PREVIEW=r.bookmarks||new Array(0);
+    const list=document.getElementById("bmPrevList");list.innerHTML="";
     const allC=getCatOptions(BM_PREVIEW.map(x=>x.category));
-    allC.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;if(c===b.category)o.selected=true;cSel.append(o);});
-    const cInp=document.createElement("input");cInp.value=b.category;cInp.style.cssText="width:130px;padding:5px 8px;font-size:.82rem";
-    cSel.onchange=()=>{cInp.value=cSel.value;BM_PREVIEW[idx].category=cSel.value;};
-    cInp.onchange=()=>{BM_PREVIEW[idx].category=cInp.value;};
-    row.append(chk,ico,tInp,cSel,cInp);
-    if(b.exists){const m=document.createElement("span");m.style.cssText="color:var(--mut);font-size:.75rem";m.textContent="✓";row.append(m);}
-    bmPrevList.append(row);
-  });
-  document.getElementById("bmMod").classList.add("open");
+    BM_PREVIEW.forEach((b,idx)=>{
+      const row=document.createElement("div");row.className="urow";row.style.cssText="padding:5px 2px;border-bottom:1px solid var(--brd);gap:6px";
+      const chk=document.createElement("input");chk.type="checkbox";chk.className="bm-chk";chk.dataset.idx=idx;chk.checked=!b.exists;
+      const ico=document.createElement("span");ico.className="ico";ico.style.cssText="width:22px;height:22px;font-size:1rem";ico.innerHTML=renderIcoHtml(b.icon);
+      const tInp=document.createElement("input");tInp.value=b.title;tInp.style.cssText="flex:1;padding:5px 8px;font-size:.83rem";tInp.onchange=()=>BM_PREVIEW[idx].title=tInp.value;
+      const cSel=document.createElement("select");cSel.style.cssText="width:155px;padding:5px 6px;font-size:.82rem";
+      allC.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;if(c===b.category)o.selected=true;cSel.append(o);});
+      const cInp=document.createElement("input");cInp.value=b.category;cInp.style.cssText="width:130px;padding:5px 8px;font-size:.82rem";
+      cSel.onchange=()=>{cInp.value=cSel.value;BM_PREVIEW[idx].category=cSel.value;};
+      cInp.onchange=()=>{BM_PREVIEW[idx].category=cInp.value;};
+      row.append(chk,ico,tInp,cSel,cInp);
+      if(b.exists){const m=document.createElement("span");m.style.cssText="color:var(--mut);font-size:.75rem";m.textContent="✓";row.append(m);}
+      list.append(row);
+    });
+    document.getElementById("bmMod").classList.add("open");
+  }catch(err){alert("Import-Fehler: "+err.message);}
 }
 async function confirmBmImport(){
   const sel=new Array(0);
