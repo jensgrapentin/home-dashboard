@@ -291,7 +291,21 @@ async function impApp(name,slug,url,cat,btn){
   await fetch("/api/items",{method:"POST",body:JSON.stringify({kind:"app",category:cat||"System",icon:ic,name:name,sub:"Docker App",url:url,profile_id:0})});
   btn.outerHTML='<span style="color:#10b981;font-weight:600">✓</span>';load();
 }
-function openSet(){sWeather.value=S.settings.weather_url||"";sSearch.value=S.settings.search_url||"";sNtfy.value=S.settings.ntfy_url||"";sLanIp.value=S.settings.lan_ip||"";sLocName.value=S.settings.location_name||"Berlin";sLat.value=S.settings.lat||"52.52";sLon.value=S.settings.lon||"13.41";wPreset.value="custom";sPreset.value="custom";locResults.style.display="none";avPicker.style.display="none";updMap();setMod.classList.add("open")}
+function openSet(){
+  if(typeof sWeather!=="undefined")sWeather.value=S.settings.weather_url||"";
+  if(typeof sSearch!=="undefined")sSearch.value=S.settings.search_url||"";
+  if(typeof sNtfy!=="undefined")sNtfy.value=S.settings.ntfy_url||"";
+  if(typeof sLanIp!=="undefined")sLanIp.value=S.settings.lan_ip||"";
+  if(typeof sLocName!=="undefined")sLocName.value=S.settings.location_name||"Berlin";
+  if(typeof sLat!=="undefined")sLat.value=S.settings.lat||"52.52";
+  if(typeof sLon!=="undefined")sLon.value=S.settings.lon||"13.41";
+  if(typeof wPreset!=="undefined")wPreset.value="custom";
+  if(typeof sPreset!=="undefined")sPreset.value="custom";
+  if(typeof locResults!=="undefined")locResults.style.display="none";
+  if(typeof avPicker!=="undefined")avPicker.style.display="none";
+  updMap();
+  setMod.classList.add("open");
+}
 async function saveSet(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({weather_url:sWeather.value,search_url:sSearch.value,ntfy_url:sNtfy.value,lan_ip:sLanIp.value.trim(),location_name:sLocName.value,lat:sLat.value,lon:sLon.value})});await load();scanDocker();ldW()}
 async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
 document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
