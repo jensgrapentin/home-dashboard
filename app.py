@@ -640,14 +640,14 @@ def export_bookmarks():
     for r in rows: by_cat.setdefault(r["category"], []).append((r["name"], r["url"]))
     lines = ["<!DOCTYPE NETSCAPE-Bookmark-file-1>", '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">', "<TITLE>Home Dashboard Bookmarks</TITLE>", "<H1>Bookmarks</H1>", "<DL><p>"]
     for cat, items in by_cat.items():
-        lines.append(f"    <DT><H3>{escape(cat)}</H3>
-    <DL><p>")
-        for name, url in items: lines.append(f'        <DT><A HREF="{escape(url)}">{escape(name)}</A>')
+        lines.append(f"    <DT><H3>{escape(cat)}</H3>")
+        lines.append("    <DL><p>")
+        for name, url in items:
+            lines.append(f'        <DT><A HREF="{escape(url)}">{escape(name)}</A>')
         lines.append("    </DL><p>")
     lines.append("</DL><p>")
     fn = f"home-dashboard-bookmarks-{datetime.now().strftime('%Y%m%d')}.html"
-    return Response("
-".join(lines), media_type="text/html", headers={"Content-Disposition": f"attachment; filename={fn}"})
+    return Response(chr(10).join(lines), media_type="text/html", headers={"Content-Disposition": f"attachment; filename={fn}"})
 
 @app.get("/api/backup")
 def backup():
