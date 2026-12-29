@@ -209,6 +209,32 @@ def index():
 def get_status():
     return {"status": STATUS_CACHE}
 
+import subprocess
+
+def get_app_version() -> dict:
+    ver = open("/app/VERSION").read().strip() if os.path.exists("/app/VERSION") else os.environ.get("APP_VERSION", "").strip()
+    bdate = open("/app/BUILD_DATE").read().strip() if os.path.exists("/app/BUILD_DATE") else os.environ.get("BUILD_DATE", "").strip()
+    if not ver:
+        try:
+            cnt = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], stderr=subprocess.DEVNULL).decode().strip()
+            sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL).decode().strip()
+            ver = f"v1.{cnt} ({sha})"
+            if not bdate:
+                bdate = subprocess.check_output(["git", "log", "-1", "--format=%cd", "--date=format:%d.%m.%Y %H:%M"], stderr=subprocess.DEVNULL).decode().strip()
+        except Exception:
+            ver = "v1.0"
+    return {
+        "version": ver,
+        "build_date": bdate or datetime.now().strftime("%d.%m.%Y"),
+        "license": "MIT License",
+        "author": "Jens Grapentin",
+        "repo": "https://github.com"
+    }
+
+@app.get("/api/about")
+def about_info():
+    return get_app_version()
+
 @app.get("/api/state")
 def get_state(profile_id: int = 1):
     c = db()
