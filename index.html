@@ -296,7 +296,7 @@ function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resol
 function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
 async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
 load().then(ldW);setInterval(ldW,15000);
-</script><div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
   <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
   <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
@@ -325,7 +325,7 @@ load().then(ldW);setInterval(ldW,15000);
     <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
   </div>
 </div></div>
-</body></html>let BM_PREVIEW=new Array(0);
+let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
   if(!inp.files.length)return;
   const fd=new FormData();fd.append("file",inp.files[0]);
@@ -391,7 +391,7 @@ function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resol
 function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
 async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
 load().then(ldW);setInterval(ldW,15000);
-</script><div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
   <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
   <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
@@ -420,7 +420,7 @@ load().then(ldW);setInterval(ldW,15000);
     <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
   </div>
 </div></div>
-</body></html>let BM_PREVIEW=new Array(0);
+let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
   if(!inp.files.length)return;
   const fd=new FormData();fd.append("file",inp.files[0]);
@@ -483,7 +483,7 @@ function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resol
 function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
 async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
 load().then(ldW);setInterval(ldW,15000);
-</script><div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
   <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
   <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
@@ -512,7 +512,7 @@ load().then(ldW);setInterval(ldW,15000);
     <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
   </div>
 </div></div>
-</body></html>let BM_PREVIEW=new Array(0);
+let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
   if(!inp.files.length)return;
   const fd=new FormData();fd.append("file",inp.files[0]);
@@ -568,7 +568,7 @@ function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resol
 function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
 async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
 load().then(ldW);setInterval(ldW,15000);
-</script><div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
   <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
   <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
@@ -597,4 +597,4 @@ load().then(ldW);setInterval(ldW,15000);
     <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
   </div>
 </div></div>
-</body></html>
+</script></body></html>
