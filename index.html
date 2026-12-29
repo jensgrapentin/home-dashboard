@@ -323,6 +323,14 @@ body.edit .top-widgets > div{border-style:dashed;border-color:var(--acc)}
   <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
+<div class="modal" id="pinMod" style="z-index:130"><div class="mbox" style="width:360px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 id="pinModTitle">🔒 PIN</h3><button onclick="closeMod('pinMod')">✕</button></div>
+  <div id="pinOldRow" style="display:none"><input type="password" id="pinOldInp" placeholder="Aktueller PIN..." style="width:100%"></div>
+  <div><input type="password" id="pinNewInp" placeholder="PIN eingeben (leer = entfernen)..." style="width:100%" onkeydown="if(event.key==='Enter')submitPinMod()"></div>
+  <div id="pinErr" style="color:#ef4444;font-size:.8rem;display:none"></div>
+  <div class="row"><button onclick="closeMod('pinMod')" data-i18n="cancel"></button><button class="pri" onclick="submitPinMod()" data-i18n="save"></button></div>
+</div></div>
+
 <script>
 let _pinMode="",_pinTargetId=0,_pinHasCur=false;
 function openPinSetup(id,hasPin,name){
@@ -795,11 +803,4 @@ async function ldSys(){
 ldSys();setInterval(ldSys,10000);
 
 
-</script><div class="modal" id="pinMod" style="z-index:130"><div class="mbox" style="width:360px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 id="pinModTitle">🔒 PIN</h3><button onclick="closeMod('pinMod')">✕</button></div>
-  <div id="pinOldRow" style="display:none"><input type="password" id="pinOldInp" placeholder="Aktueller PIN..." style="width:100%"></div>
-  <div><input type="password" id="pinNewInp" placeholder="PIN eingeben (leer = entfernen)..." style="width:100%" onkeydown="if(event.key==='Enter')submitPinMod()"></div>
-  <div id="pinErr" style="color:#ef4444;font-size:.8rem;display:none"></div>
-  <div class="row"><button onclick="closeMod('pinMod')" data-i18n="cancel"></button><button class="pri" onclick="submitPinMod()" data-i18n="save"></button></div>
-</div></div>
-</body></html>
+</script></body></html>
