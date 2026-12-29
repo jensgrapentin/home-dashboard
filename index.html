@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home Dashboard</title><style>
-:root,[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--hov:#283548;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--brd:#334155}
-[data-theme="light"]{--bg:#f1f5f9;--card:#ffffff;--hov:#e2e8f0;--txt:#0f172a;--mut:#64748b;--acc:#0284c7;--brd:#cbd5e1}
+:root,[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--hov:#283548;--txt:#f1f5f9;--mut:#94a3b8;--acc:#94a3b8;--brd:#334155}
+[data-theme="light"]{--bg:#f1f5f9;--card:#ffffff;--hov:#e2e8f0;--txt:#0f172a;--mut:#64748b;--acc:#64748b;--brd:#cbd5e1}
 [data-theme="nord"]{--bg:#0b192c;--card:#112640;--hov:#183456;--txt:#e6fffa;--mut:#7dd3fc;--acc:#2dd4bf;--brd:#1e4976}
 [data-theme="sunset"]{--bg:#1c1427;--card:#2a1f3d;--hov:#382952;--txt:#fce7f3;--mut:#c4b5fd;--acc:#f472b6;--brd:#4c1d95}
 [data-theme="oled"]{--bg:#000000;--card:#0a0a0a;--hov:#171717;--txt:#ffffff;--mut:#a3a3a3;--acc:#22d3ee;--brd:#262626}
@@ -96,7 +96,7 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
     </div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblBg"></div><div class="row" style="justify-content:space-between"><label><button type="button" onclick="bgFile.click()" data-i18n="bgUpload"></button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadMedia('bg',S.profile.id,this)"></label><select id="bgPreset" onchange="setBgPreset(this.value)" style="flex:1"><option value="keep" data-i18n="bgKeep"></option><option value="none" data-i18n="bgNone"></option><option value="grad1" data-i18n="bgGrad1"></option><option value="grad2" data-i18n="bgGrad2"></option><option value="grad3" data-i18n="bgGrad3"></option></select></div><div class="row" id="bgDimRow" style="justify-content:space-between;display:none"><span class="lbl" data-i18n="lblBgDim"></span><input type="range" id="bgDim" min="0.2" max="0.95" step="0.05" style="flex:1" oninput="setPref('bg_dim',this.value)"></div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblCardColors"></div><div class="row" style="justify-content:space-between"><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardBg"></span><input type="color" id="cBgPick" value="#1e293b" style="padding:2px;width:44px;height:30px" onchange="setPref('card_bg',this.value)"></label><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardTxt"></span><input type="color" id="cTxtPick" value="#f1f5f9" style="padding:2px;width:44px;height:30px" onchange="setPref('card_txt',this.value)"></label>
-        <label class="row" style="gap:6px"><span class="lbl" data-i18n="lblAccCol"></span><input type="color" id="cAccPick" value="#38bdf8" style="padding:2px;width:44px;height:30px" oninput="document.body.style.setProperty('--acc',this.value)" onchange="setPref('accent_col',this.value)"></label><button type="button" onclick="resetCardColors()" data-i18n="btnResetCol"></button></div></div>
+        <label class="row" style="gap:6px"><span class="lbl" data-i18n="lblAccCol"></span><input type="color" id="cAccPick" value="#64748b" style="padding:2px;width:44px;height:30px" oninput="document.body.style.setProperty('--acc',this.value)" onchange="setPref('accent_col',this.value)"></label><button type="button" onclick="resetCardColors()" data-i18n="btnResetCol"></button></div></div>
   </div>
   <div class="tpane" id="tWid">
     <div class="sbox"><div class="g2">
@@ -310,7 +310,7 @@ async function autoIcon(name){if(manualIco||!name.trim())return;await ensureIcon
 function applyTheme(t){if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if(S&&S.profile.theme==="auto")applyTheme("auto")});
 function applyCardColors(bg,tx){const r=document.documentElement.style;if(bg){r.setProperty("--tile-bg",bg);r.setProperty("--tile-hov",bg);}else{r.removeProperty("--tile-bg");r.removeProperty("--tile-hov");}if(tx)r.setProperty("--tile-txt",tx);else r.removeProperty("--tile-txt")}
-async function resetCardColors(){document.body.style.removeProperty("--acc");cAccPick.value="#38bdf8";setPref("card_bg","").then(()=>setPref("card_txt","")).then(()=>setPref("accent_col",""));}
+async function resetCardColors(){document.body.style.removeProperty("--acc");cAccPick.value="#64748b";setPref("card_bg","").then(()=>setPref("card_txt","")).then(()=>setPref("accent_col",""));}
 function applyBg(bg,dim){const a=parseFloat(dim||"0.75"),isImg=bg&&!bg.startsWith("linear-gradient");bgDimRow.style.display=isImg?"flex":"none";if(!bg){document.body.classList.remove("has-bg");document.body.style.backgroundImage="";return;}document.body.classList.add("has-bg");document.body.style.backgroundImage=isImg?`linear-gradient(rgba(10,15,28,${a}),rgba(10,15,28,${a})),url('${bg}')`:bg}
 function setBgPreset(v){if(v==="keep")return;const m={none:"",grad1:"linear-gradient(135deg,#0b192c 0%,#134e4a 50%,#1e1b4b 100%)",grad2:"linear-gradient(135deg,#1c1427 0%,#701a75 50%,#9a3412 100%)",grad3:"linear-gradient(135deg,#020617 0%,#0c4a6e 50%,#1e293b 100%)"};setPref("bg_image",m[v]||"")}
 function renderAvHtml(av){return av&&av.startsWith("/")?'<img class="av-img" src="'+av+'">':'<span class="av-img">'+(av||"👤")+'</span>'}
