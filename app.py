@@ -78,7 +78,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
     """)
     cols = [r["name"] for r in c.execute("PRAGMA table_info(profiles)").fetchall()]
-    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt", "accent_col","''")]:
+    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt","''"),("accent_col","''")]:
         if col not in cols: c.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT DEFAULT {df}")
     ecols = [r["name"] for r in c.execute("PRAGMA table_info(events)").fetchall()]
     if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
