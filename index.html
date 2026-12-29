@@ -501,7 +501,7 @@ function playGong(){
       o.start(ctx.currentTime+i*0.18);o.stop(ctx.currentTime+i*0.18+0.8);
     });
   }catch(e){}
-}}
+}
 setInterval(async()=>{
   if(!S)return;
   const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
