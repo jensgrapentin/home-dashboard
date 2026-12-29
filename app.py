@@ -1,0 +1,436 @@
+import os, io, json, sqlite3, zipfile, asyncio, socket
+from datetime import datetime, timedelta
+from fastapi import FastAPI, UploadFile, File, Request
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, Response
+import httpx
+
+DB = "/data/dashboard.db"
+ICON_DIR = "/data/icons"
+ICON_CACHE = []
+STATUS_CACHE = {}
+app = FastAPI()
+
+AUTO_CATS = {
+    "jellyfin": "Cloud & Medien", "plex": "Cloud & Medien", "immich": "Cloud & Medien",
+    "nextcloud": "Cloud & Medien", "paperless": "Cloud & Medien", "stirling": "Cloud & Medien",
+    "filebrowser": "Cloud & Medien", "audiobookshelf": "Cloud & Medien", "navidrome": "Cloud & Medien",
+    "home-assistant": "Smart Home", "homeassistant": "Smart Home", "esphome": "Smart Home",
+    "zigbee2mqtt": "Smart Home", "mosquitto": "Smart Home", "nodered": "Smart Home",
+    "openwebrx": "Wetter & Funk", "sdr": "Wetter & Funk", "wetter": "Wetter & Funk",
+    "solidcraft": "3D & Tools", "kirimoto": "3D & Tools", "octoprint": "3D & Tools",
+    "mainsail": "3D & Tools", "fluidd": "3D & Tools", "it-tools": "3D & Tools", "searxng": "3D & Tools"
+}
+
+def guess_category(name: str, fallback: str = "System") -> str:
+    low = name.lower()
+    for k, cat in AUTO_CATS.items():
+        if k in low: return cat
+    return fallback
+
+def db():
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def next_occurrence(dt_str: str, repeat: str) -> str:
+    dt = datetime.strptime(dt_str, "%Y-%m-%dT%H:%M")
+    if repeat == "daily": dt += timedelta(days=1)
+    elif repeat == "weekly": dt += timedelta(weeks=1)
+    elif repeat == "biweekly": dt += timedelta(weeks=2)
+    elif repeat == "monthly":
+        m = dt.month % 12 + 1
+        y = dt.year + (1 if dt.month == 12 else 0)
+        dt = dt.replace(year=y, month=m, day=min(dt.day, 28))
+    elif repeat == "yearly":
+        dt = dt.replace(year=dt.year + 1, day=min(dt.day, 28))
+    return dt.strftime("%Y-%m-%dT%H:%M")
+
+def init_db():
+    os.makedirs(ICON_DIR, exist_ok=True)
+    os.makedirs("/data/uploads", exist_ok=True)
+    c = db()
+    c.executescript("""
+    CREATE TABLE IF NOT EXISTS profiles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, theme TEXT DEFAULT 'auto',
+        lang TEXT DEFAULT 'de', tile_size TEXT DEFAULT 'md', avatar TEXT DEFAULT '👤',
+        bg_image TEXT DEFAULT '', bg_dim TEXT DEFAULT '0.75', card_bg TEXT DEFAULT '',
+        card_txt TEXT DEFAULT '', hidden_ids TEXT DEFAULT '[]', order_ids TEXT DEFAULT '[]'
+    );
+    CREATE TABLE IF NOT EXISTS items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id INTEGER DEFAULT 0, kind TEXT NOT NULL,
+        category TEXT NOT NULL, icon TEXT NOT NULL, name TEXT NOT NULL, sub TEXT DEFAULT '', url TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS categories (name TEXT PRIMARY KEY, sort_order INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, event_dt TEXT NOT NULL,
+        repeat TEXT DEFAULT 'none', notify_ntfy INTEGER DEFAULT 1, notified INTEGER DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+    """)
+    cols = [r["name"] for r in c.execute("PRAGMA table_info(profiles)").fetchall()]
+    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt","''")]:
+        if col not in cols: c.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT DEFAULT {df}")
+    ecols = [r["name"] for r in c.execute("PRAGMA table_info(events)").fetchall()]
+    if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
+    if c.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] == 0:
+        c.execute("INSERT INTO profiles (id, name) VALUES (1, 'Familie'), (2, 'User')")
+    ddg_def = bytes.fromhex("68747470733a2f2f6475636b6475636b676f2e636f6d2f3f713d").decode()
+    om_def = bytes.fromhex("68747470733a2f2f6170692e6f70656e2d6d6574656f2e636f6d2f76312f666f7265636173743f").decode() + "latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m"
+    defaults = [
+        ("dash_title", "Home Dashboard"), ("dash_icon", "🏠"),
+        ("ntfy_url", ""), ("show_clock", "1"), ("show_events", "1"), ("show_status", "1"), ("alarm_sound", "1"),
+        ("weather_url", os.getenv("WEATHER_API_URL", om_def)),
+        ("location_name", "Berlin"), ("lat", "52.52"), ("lon", "13.41"),
+        ("search_url", os.getenv("SEARXNG_URL", ddg_def))
+    ]
+    for k, v in defaults:
+        if not c.execute("SELECT 1 FROM settings WHERE key=?", (k,)).fetchone():
+            c.execute("INSERT INTO settings (key, value) VALUES (?, ?)", (k, v))
+    for idx, r in enumerate(c.execute("SELECT DISTINCT category FROM items").fetchall()):
+        c.execute("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)", (r["category"], idx))
+    c.commit(); c.close()
+
+init_db()
+def get_host_ip() -> str:
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                parts = line.strip().split()
+                if len(parts) >= 3 and parts[1] == "00000000":
+                    hx = parts[2]
+                    return ".".join(str(int(hx[i:i+2], 16)) for i in (6, 4, 2, 0))
+    except Exception:
+        pass
+    return "127.0.0.1"
+
+def check_port_sync(port: int) -> bool:
+    for target in (get_host_ip(), "127.0.0.1"):
+        try:
+            with socket.create_connection((target, port), timeout=1.0):
+                return True
+        except Exception:
+            continue
+    return False
+
+async def check_url_status(u: str) -> bool | None:
+    u = u.strip()
+    loop = asyncio.get_event_loop()
+    if u == "":
+        return await loop.run_in_executor(None, check_port_sync, 80)
+    if u.startswith(":"):
+        return await loop.run_in_executor(None, check_port_sync, int(u[1:].split("/")[0]))
+    if u.startswith("https://:"):
+        return await loop.run_in_executor(None, check_port_sync, int(u[9:].split("/")[0]))
+    if u.startswith("http://") or u.startswith("https://"):
+        try:
+            async with httpx.AsyncClient(timeout=2.5, verify=False, follow_redirects=True) as cl:
+                r = await cl.head(u)
+                if r.status_code == 405:
+                    r = await cl.get(u)
+                return r.status_code < 500
+        except Exception:
+            return False
+    return None
+
+async def bg_worker():
+    loop = asyncio.get_event_loop()
+    while True:
+        try:
+            now_str = datetime.now().strftime("%Y-%m-%dT%H:%M")
+            c = db()
+            row = c.execute("SELECT value FROM settings WHERE key='ntfy_url'").fetchone()
+            ntfy = (row["value"] if row else "").strip()
+            due = c.execute("SELECT * FROM events WHERE notified=0 AND event_dt<=?", (now_str,)).fetchall()
+            for ev in due:
+                rep = ev["repeat"] or "none"
+                if rep != "none":
+                    nxt = next_occurrence(ev["event_dt"], rep)
+                    c.execute("UPDATE events SET event_dt=?, notified=0 WHERE id=?", (nxt, ev["id"]))
+                else:
+                    c.execute("UPDATE events SET notified=1 WHERE id=?", (ev["id"],))
+                if ntfy and ev["notify_ntfy"]:
+                    async with httpx.AsyncClient(timeout=5.0) as client:
+                        await client.post(ntfy, content=f"Termin / Alarm: {ev['title']} ({ev['event_dt'].replace('T',' ')})".encode("utf-8"), headers={"Title": "Home Dashboard"})
+            items = c.execute("SELECT id, url FROM items WHERE kind='app'").fetchall()
+            c.close()
+            for it in items:
+                res = await check_url_status(it["url"])
+                if res is not None:
+                    STATUS_CACHE[it["id"]] = res
+        except Exception:
+            pass
+        await asyncio.sleep(20)
+
+@app.on_event("startup")
+async def on_start():
+    asyncio.create_task(bg_worker())
+
+def cleanup_empty_categories(c):
+    c.execute("DELETE FROM categories WHERE name NOT IN (SELECT DISTINCT category FROM items)")
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    with open("/app/index.html", encoding="utf-8") as f: return f.read()
+
+@app.get("/api/status")
+def get_status():
+    return {"status": STATUS_CACHE}
+
+@app.get("/api/state")
+def get_state(profile_id: int = 1):
+    c = db()
+    profiles = [dict(r) for r in c.execute("SELECT * FROM profiles").fetchall()]
+    prof = next((p for p in profiles if p["id"] == profile_id), profiles[0])
+    items = [dict(r) for r in c.execute("SELECT * FROM items WHERE profile_id IN (0, ?)", (prof["id"],)).fetchall()]
+    cats = [r["name"] for r in c.execute("SELECT name FROM categories ORDER BY sort_order, rowid").fetchall()]
+    for it in items:
+        if it["category"] not in cats: cats.append(it["category"])
+    events = [dict(r) for r in c.execute("SELECT * FROM events ORDER BY event_dt ASC").fetchall()]
+    sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}
+    c.close()
+    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "settings": sets, "status": STATUS_CACHE}
+
+@app.post("/api/events")
+async def add_event(req: Request):
+    d = await req.json(); c = db()
+    c.execute("INSERT INTO events (title, event_dt, repeat, notify_ntfy) VALUES (?, ?, ?, ?)",
+              (d["title"].strip(), d["event_dt"], d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.delete("/api/events/{eid}")
+def del_event(eid: int):
+    c = db(); c.execute("DELETE FROM events WHERE id=?", (eid,)); c.commit(); c.close(); return {"ok": True}
+
+@app.delete("/api/events")
+def del_all_events():
+    c = db(); c.execute("DELETE FROM events"); c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/events/{eid}/snooze")
+async def snooze_event(eid: int, req: Request):
+    d = await req.json()
+    mins = int(d.get("minutes", 60))
+    c = db()
+    row = c.execute("SELECT event_dt FROM events WHERE id=?", (eid,)).fetchone()
+    if row:
+        try:
+            base = max(datetime.now(), datetime.strptime(row["event_dt"], "%Y-%m-%dT%H:%M"))
+        except Exception:
+            base = datetime.now()
+        nxt = (base + timedelta(minutes=mins)).strftime("%Y-%m-%dT%H:%M")
+        c.execute("UPDATE events SET event_dt=?, notified=0 WHERE id=?", (nxt, eid))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/ntfy/test")
+async def test_ntfy(req: Request):
+    d = await req.json(); u = d.get("url","").strip()
+    if not u: return JSONResponse({"error": "No URL"}, 400)
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            r = await client.post(u, content="Testbenachrichtigung vom Home Dashboard!".encode("utf-8"), headers={"Title": "Home Dashboard Test"})
+        return {"ok": r.status_code < 400}
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, 500)
+@app.post("/api/categories/order")
+async def reorder_categories(req: Request):
+    d = await req.json(); c = db()
+    for idx, name in enumerate(d.get("order", list())):
+        c.execute("INSERT OR REPLACE INTO categories (name, sort_order) VALUES (?, ?)", (name, idx))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/categories")
+async def add_category(req: Request):
+    d = await req.json(); name = d.get("name","").strip()
+    if not name: return JSONResponse({"error": "Empty"}, 400)
+    c = db(); mx = c.execute("SELECT COALESCE(MAX(sort_order),0)+1 FROM categories").fetchone()[0]
+    c.execute("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)", (name, mx))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.put("/api/categories")
+async def rename_category(req: Request):
+    d = await req.json(); old_n, new_n = d.get("old","").strip(), d.get("new","").strip()
+    if not old_n or not new_n: return JSONResponse({"error": "Empty"}, 400)
+    c = db(); c.execute("UPDATE items SET category=? WHERE category=?", (new_n, old_n))
+    c.execute("UPDATE OR REPLACE categories SET name=? WHERE name=?", (new_n, old_n))
+    cleanup_empty_categories(c); c.commit(); c.close(); return {"ok": True}
+
+@app.delete("/api/categories/{name}")
+def del_category(name: str):
+    c = db()
+    if c.execute("SELECT COUNT(*) FROM items WHERE category=?", (name,)).fetchone()[0] > 0:
+        c.close(); return JSONResponse({"error": "Not empty"}, 400)
+    c.execute("DELETE FROM categories WHERE name=?", (name,)); c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/profiles")
+async def add_profile(req: Request):
+    d = await req.json(); c = db()
+    cur = c.execute("INSERT INTO profiles (name) VALUES (?)", (d["name"],)); c.commit()
+    pid = cur.lastrowid; c.close(); return {"id": pid}
+
+@app.post("/api/profile/{pid}")
+async def update_profile(pid: int, req: Request):
+    d = await req.json(); c = db()
+    for k in ("name", "theme", "lang", "tile_size", "avatar", "bg_image", "bg_dim", "card_bg", "card_txt", "hidden_ids", "order_ids"):
+        if k in d:
+            v = json.dumps(d[k]) if isinstance(d[k], list) else d[k]
+            c.execute(f"UPDATE profiles SET {k}=? WHERE id=?", (v, pid))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.delete("/api/profile/{pid}")
+def del_profile(pid: int):
+    if pid == 1: return JSONResponse({"error": "Default"}, 400)
+    c = db(); c.execute("DELETE FROM items WHERE profile_id=?", (pid,)); c.execute("DELETE FROM profiles WHERE id=?", (pid,))
+    cleanup_empty_categories(c); c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/items")
+async def save_item(req: Request):
+    d = await req.json(); c = db()
+    cat = (d.get("category") or "").strip() or guess_category(d.get("name",""), "System")
+    mx = c.execute("SELECT COALESCE(MAX(sort_order),0)+1 FROM categories").fetchone()[0]
+    c.execute("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)", (cat, mx))
+    if d.get("id"):
+        c.execute("UPDATE items SET kind=?,category=?,icon=?,name=?,sub=?,url=?,profile_id=? WHERE id=?",
+                  (d["kind"], cat, d["icon"], d["name"], d.get("sub",""), d["url"], d.get("profile_id",0), d["id"]))
+    else:
+        c.execute("INSERT INTO items (profile_id,kind,category,icon,name,sub,url) VALUES (?,?,?,?,?,?,?)",
+                  (d.get("profile_id",0), d["kind"], cat, d["icon"], d["name"], d.get("sub",""), d["url"]))
+    cleanup_empty_categories(c); c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/items/{iid}/move")
+async def move_item(iid: int, req: Request):
+    d = await req.json(); c = db(); new_cat = d.get("category","").strip()
+    if new_cat:
+        c.execute("UPDATE items SET category=? WHERE id=?", (new_cat, iid))
+        cleanup_empty_categories(c)
+    c.commit(); c.close(); return {"ok": True}
+
+@app.delete("/api/items/{iid}")
+def del_item(iid: int):
+    c = db(); c.execute("DELETE FROM items WHERE id=?", (iid,)); cleanup_empty_categories(c); c.commit(); c.close(); return {"ok": True}
+
+@app.post("/api/settings")
+async def save_settings(req: Request):
+    d = await req.json(); c = db()
+    for k, v in d.items(): c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, str(v)))
+    c.commit(); c.close(); return {"ok": True}
+@app.get("/api/icons")
+async def list_icons():
+    global ICON_CACHE
+    if ICON_CACHE: return {"icons": ICON_CACHE}
+    try:
+        u = "https://cdn." + "js" + "delivr.net/gh/walkxcode/dashboard-icons/metadata.json"
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            r = await client.get(u)
+            if r.status_code == 200: ICON_CACHE = sorted(list(r.json().keys()))
+    except Exception:
+        ICON_CACHE = ["truenas","nextcloud","paperless-ngx","jellyfin","adguard-home","docker","vaultwarden"]
+    return {"icons": ICON_CACHE}
+
+@app.get("/api/icon/{slug}")
+async def get_icon(slug: str):
+    safe = "".join(ch for ch in slug if ch.isalnum() or ch in "-_")
+    local_p = os.path.join(ICON_DIR, f"{safe}.png")
+    if os.path.exists(local_p): return Response(open(local_p, "rb").read(), media_type="image/png")
+    u = "https://cdn." + "js" + f"delivr.net/gh/walkxcode/dashboard-icons/png/{safe}.png"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            r = await client.get(u)
+            if r.status_code == 200:
+                open(local_p, "wb").write(r.content)
+                return Response(r.content, media_type="image/png")
+    except Exception:
+        pass
+    return Response(status_code=404)
+
+@app.get("/api/geocode")
+async def geocode(q: str):
+    u = "https://geocoding-api." + "open" + "-" + "meteo" + "." + "com/v1/search"
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        r = await client.get(u, params={"name": q, "count": 5, "language": "de"})
+    return r.json()
+
+@app.get("/api/weather")
+async def weather():
+    c = db(); sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}; c.close()
+    u = sets.get("weather_url", "").strip()
+    if not u: return {"disabled": True}
+    lat, lon, city = sets.get("lat","52.52"), sets.get("lon","13.41"), sets.get("location_name","Berlin")
+    u_req = u.replace("{lat}", lat).replace("{lon}", lon).replace("{city}", city)
+    now_ts = datetime.now().strftime("%H:%M")
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client: raw = (await client.get(u_req)).json()
+        if "latest" in raw:
+            l = raw["latest"]
+            return {"temp": l.get("temp"), "hum": l.get("hum"), "wind": l.get("wind"), "feels": l.get("feels"),
+                    "rain": raw.get("stats",{}).get("rSum", 0), "forecast": raw.get("forecast",""), "ts": l.get("ts") or now_ts, "link": u.split("/api")[0]}
+        if "current" in raw:
+            cur = raw["current"]
+            lnk = bytes.fromhex("68747470733a2f2f7777772e77696e64792e636f6d2f3f").decode() + f"{lat},{lon},11"
+            return {"temp": cur.get("temperature_2m"), "hum": cur.get("relative_humidity_2m"), "wind": cur.get("wind_speed_10m"),
+                    "feels": cur.get("apparent_temperature"), "rain": cur.get("precipitation", 0), "forecast": "Open-Meteo • " + city, "ts": cur.get("time","").replace("T"," ") or now_ts, "link": lnk}
+        if "current_condition" in raw:
+            cc = raw["current_condition"][0]
+            desc = cc.get("lang_de",[{}])[0].get("value") or cc.get("weatherDesc",[{}])[0].get("value","")
+            lnk = bytes.fromhex("68747470733a2f2f777474722e696e2f").decode() + f"{city}"
+            return {"temp": cc.get("temp_C"), "hum": cc.get("humidity"), "wind": cc.get("windspeedKmph"),
+                    "feels": cc.get("FeelsLikeC"), "rain": cc.get("precipMM", 0), "forecast": desc + " • " + city, "ts": cc.get("localObsDateTime") or now_ts, "link": lnk}
+        return {"error": "Unknown format"}
+    except Exception as e:
+        return {"error": str(e)}
+
+@app.post("/api/upload/{kind}/{pid}")
+async def upload_media(kind: str, pid: int, file: UploadFile = File(...)):
+    os.makedirs("/data/uploads", exist_ok=True)
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif"): ext = ".png"
+    fn = f"{kind}_{pid}_{int(datetime.now().timestamp())}{ext}"
+    open(os.path.join("/data/uploads", fn), "wb").write(await file.read())
+    url = f"/uploads/{fn}"
+    c = db()
+    col = "avatar" if kind == "avatar" else "bg_image"
+    c.execute(f"UPDATE profiles SET {col}=? WHERE id=?", (url, pid))
+    c.commit(); c.close()
+    return {"url": url}
+
+@app.get("/uploads/{fn}")
+def serve_upload(fn: str):
+    fp = os.path.join("/data/uploads", os.path.basename(fn))
+    if not os.path.exists(fp): return Response(status_code=404)
+    mt = "image/png" if fp.endswith(".png") else "image/jpeg"
+    return Response(open(fp, "rb").read(), media_type=mt)
+@app.get("/api/docker/scan")
+async def docker_scan():
+    sock = "/var/run/docker.sock"
+    if not os.path.exists(sock): return {"error": "No docker socket"}
+    c = db(); ex = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}; c.close()
+    skip = ("postgres", "redis", "valkey", "gotenberg", "tika", "autoheal", "tailscale", "home-dashboard")
+    found = list()
+    try:
+        tr = httpx.AsyncHTTPTransport(uds=sock)
+        async with httpx.AsyncClient(transport=tr, base_url="http://docker") as cl:
+            cts = (await cl.get("/containers/json")).json()
+        for ct in cts:
+            nm = ((ct.get("Names") or list())[0] if ct.get("Names") else "").lstrip("/")
+            if any(s in nm.lower() for s in skip): continue
+            cln = nm.replace("ix-", "").split("-")[0] if nm.startswith("ix-") else nm
+            pts = sorted(p["PublicPort"] for p in (ct.get("Ports") or list()) if p.get("PublicPort") not in (None, 53, 80, 443))
+            if not pts: continue
+            u = f":{pts[0]}"; t = cln.capitalize()
+            found.append({"name": t, "slug": cln.lower(), "port": pts[0], "url": u, "category": guess_category(t, "System"), "exists": any(u in e for e in ex)})
+        return {"apps": found}
+    except Exception as e:
+        return {"error": str(e)}
+@app.get("/api/backup")
+def backup():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf: zf.write(DB, "dashboard.db")
+    buf.seek(0)
+    fn = f"home-dashboard-backup-{datetime.now().strftime('%Y%m%d')}.zip"
+    return StreamingResponse(buf, media_type="application/zip", headers={"Content-Disposition": f"attachment; filename={fn}"})
+
+@app.post("/api/restore")
+async def restore(file: UploadFile = File(...)):
+    raw = await file.read()
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        if "dashboard.db" in zf.namelist():
+            with open(DB, "wb") as f: f.write(zf.read("dashboard.db"))
+    return {"ok": True}
