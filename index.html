@@ -573,6 +573,14 @@ function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.st
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 async function load(){
   S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.host_ip)SERVER_IP=S.host_ip;
+  const _cp=(S.profiles||new Array(0)).find(x=>Number(x.id)===Number(S.profile&&S.profile.id))||S.profile;
+  if(_cp&&_cp.has_pin&&!(window._unlockedProfs&&window._unlockedProfs[_cp.id])){
+    const lockedId=_cp.id,lockedName=_cp.name;
+    localStorage.setItem("hd_pid","1");
+    await load();
+    openPinUnlock(lockedId,lockedName);
+    return;
+  }
     profSel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+p.name+'</option>').join("");
   curAv.innerHTML=renderAvHtml(S.profile.avatar);
   const dt=S.settings.dash_title||"Home Dashboard",di=S.settings.dash_icon||"🏠";
@@ -630,6 +638,10 @@ function renderUsers(){
     avBtn.onclick=()=>avInp.click();
     const visBtn=document.createElement("button");visBtn.type="button";visBtn.title="Ein-/Ausblenden";visBtn.textContent=Number(p.hidden)===1?"🙈":"👁️";visBtn.onclick=()=>toggleUserVis(p.id,Number(p.hidden)===1?0:1);
     right.append(emBtn,avBtn,avInp,visBtn);
+    if(p.id!==1){
+      const pinBtn=document.createElement("button");pinBtn.type="button";pinBtn.title="PIN-Schutz";pinBtn.textContent=p.has_pin?"🔒":"🔓";pinBtn.onclick=()=>openPinSetup(p.id,p.has_pin?1:0,p.name);
+      right.append(pinBtn);
+    }
     const renBtn=document.createElement("button");renBtn.type="button";renBtn.textContent="✏️";renBtn.onclick=()=>renProf(p.id,p.name);
     right.append(renBtn);
     if(p.id!==1){
@@ -699,7 +711,7 @@ function renderHelpGuide(){
     "<b>✏️ Edit Mode:</b> Click the pencil icon at the top right to add apps/bookmarks, edit tiles, reorder via drag &amp; drop, or change the dashboard title &amp; logo.<br><b>🐳 Docker Auto-Discovery:</b> Under <i>Apps &amp; Backup</i> you can scan running Docker containers, import them selectively, or reset all apps.<br><b>🔖 Bookmarks:</b> Import standard <code>bookmarks.html</code> files from any browser or bookmark manager with automatic categorization, or export your dashboard links.<br><b>🎨 Language, Design &amp; Profiles:</b> Every family member has their own profile with independent language, theme, wallpaper, and custom colors.<br><b>📅 Events &amp; Push:</b> Click the clock or <i>+ Event / Alarm</i> for reminders with optional chime and <code>ntfy.sh</code> push notifications.":
     "<b>✏️ Bearbeiten-Modus:</b> Klicke oben rechts auf den Stift, um Apps/Lesezeichen hinzuzufügen, Kacheln anzupassen, per Drag &amp; Drop zu sortieren oder Titel &amp; Logo zu ändern.<br><b>🐳 Docker-Erkennung:</b> Unter <i>Apps &amp; Backup</i> kannst du laufende Docker-Container scannen, gezielt importieren oder komplett neu einrichten.<br><b>🔖 Lesezeichen:</b> Importiere <code>bookmarks.html</code>-Dateien aus Browsern oder Lesezeichen-Managern inklusive automatischer Kategorisierung oder exportiere deine Links.<br><b>🎨 Sprache, Design &amp; Profile:</b> Jedes Familienmitglied hat ein eigenes Profil mit eigener Sprache, eigenem Theme, Hintergrundbild und individuellen Farben.<br><b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
 }
-function openSet(){
+function openSet(){if(typeof updAutoThemeBox==="function")updAutoThemeBox();
   if(typeof sWeather!=="undefined")sWeather.value=S.settings.weather_url||"";
   if(typeof sSearch!=="undefined")sSearch.value=S.settings.search_url||"";
   if(typeof sNtfy!=="undefined")sNtfy.value=S.settings.ntfy_url||"";
@@ -873,4 +885,67 @@ applyTheme=function(t){
 };
 
 function switchProf(id){localStorage.setItem("hd_pid",id);load();}
+
+function updAutoThemeBox(){
+  if(typeof autoThemeBox==="undefined"||typeof autoDaySel==="undefined"||typeof autoNightSel==="undefined")return;
+  autoThemeBox.style.display=themeSel.value==="auto"?"grid":"none";
+  const l=(S&&S.profile&&S.profile.lang)||"de",d=I18N[l]||I18N.de;
+  const lightList=[["light","tLight"],["paper","tPaper"],["lemon","tLemon"],["sakura","tSakura"],["mint","tMint"],["sky","tSky"],["peach","tPeach"],["berry","tBerry"],["honey","tHoney"],["flamingo","tFlamingo"],["avocado","tAvocado"],["cupcake","tCupcake"],["sand","tSand"],["apple","tApple"]];
+  const darkList=[["dark","tDark"],["nord","tNord"],["forest","tForest"],["ocean","tOcean"],["sunset","tSunset"],["cyber","tCyber"],["dracula","tDracula"],["cat","tCat"],["amber","tAmber"],["oled","tOled"],["galaxy","tGalaxy"],["dragon","tDragon"],["lava","tLava"],["batcave","tBatcave"]];
+  autoDaySel.innerHTML="";autoNightSel.innerHTML="";
+  lightList.forEach(([v,k])=>autoDaySel.add(new Option(d[k]||v,v)));
+  darkList.forEach(([v,k])=>autoNightSel.add(new Option(d[k]||v,v)));
+  const at=getAutoThemes();
+  if(lightList.some(x=>x[0]===at.day))autoDaySel.value=at.day;
+  if(darkList.some(x=>x[0]===at.night))autoNightSel.value=at.night;
+}
+window._unlockedProfs=window._unlockedProfs||{};
+function showPinOverlay(title,ph){
+  return new Promise(resolve=>{
+    const ov=document.createElement("div");
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:9999";
+    const box=document.createElement("div");
+    box.style.cssText="background:var(--card);color:var(--txt);border:1px solid var(--brd);border-radius:12px;padding:18px;width:320px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.5)";
+    const h=document.createElement("div");h.style.cssText="font-weight:700;font-size:1rem";h.textContent=title;
+    const inp=document.createElement("input");inp.type="password";inp.placeholder=ph;inp.style.cssText="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--brd);background:var(--bg);color:var(--txt)";
+    const row=document.createElement("div");row.style.cssText="display:flex;justify-content:flex-end;gap:8px";
+    const bCancel=document.createElement("button");bCancel.type="button";bCancel.textContent="Abbrechen";
+    const bOk=document.createElement("button");bOk.type="button";bOk.className="pri";bOk.textContent="OK";
+    const done=v=>{ov.remove();resolve(v);};
+    bCancel.onclick=()=>done(null);
+    bOk.onclick=()=>done(inp.value);
+    inp.onkeydown=e=>{if(e.key==="Enter")done(inp.value);if(e.key==="Escape")done(null);};
+    ov.onclick=e=>{if(e.target===ov)done(null);};
+    row.append(bCancel,bOk);box.append(h,inp,row);ov.append(box);document.body.appendChild(ov);
+    setTimeout(()=>inp.focus(),20);
+  });
+}
+async function openPinSetup(id,hasPin,name){
+  const val=await showPinOverlay("🔒 PIN: "+name,"Neuer PIN (leer = entfernen)...");
+  if(val===null)return;
+  await fetch("/api/profiles/"+id+"/pin",{method:"POST",body:JSON.stringify({old_pin:"",new_pin:val.trim()})});
+  if(!val.trim())delete window._unlockedProfs[id];
+  else window._unlockedProfs[id]=1;
+  load();
+}
+async function openPinUnlock(id,name){
+  const val=await showPinOverlay("🔒 "+name,"PIN eingeben...");
+  if(!val)return;
+  const r=await fetch("/api/profiles/"+id+"/unlock",{method:"POST",body:JSON.stringify({pin:val.trim()})});
+  if(!r.ok){alert("Falscher PIN!");return;}
+  window._unlockedProfs[id]=1;
+  localStorage.setItem("hd_pid",id);
+  load();
+}
+function switchProf(id){
+  const t=(S&&S.profiles||new Array(0)).find(x=>Number(x.id)===Number(id));
+  if(t&&t.has_pin&&!window._unlockedProfs[t.id]){
+    profSel.value=S.profile.id;
+    openPinUnlock(t.id,t.name);
+    return;
+  }
+  localStorage.setItem("hd_pid",id);
+  load();
+}
+
 </script></body></html>
