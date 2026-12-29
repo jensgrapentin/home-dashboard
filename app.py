@@ -189,7 +189,7 @@ def get_state(profile_id: int = 1):
     events = [dict(r) for r in c.execute("SELECT * FROM events ORDER BY event_dt ASC").fetchall()]
     sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}
     c.close()
-    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "settings": sets, "status": STATUS_CACHE}
+    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
 
 @app.post("/api/events")
 async def add_event(req: Request):
@@ -412,11 +412,34 @@ def serve_upload(fn: str):
     if not os.path.exists(fp): return Response(status_code=404)
     mt = "image/png" if fp.endswith(".png") else "image/jpeg"
     return Response(open(fp, "rb").read(), media_type=mt)
+def get_npm_domains() -> dict[int, str]:
+    mapping = {}
+    for root_dir in ("/mnt/daten/apps", "/mnt/.ix-apps", "/var/lib/docker/volumes"):
+        if not os.path.exists(root_dir): continue
+        for r, _, files in os.walk(root_dir):
+            if "database.sqlite" in files:
+                dbp = os.path.join(r, "database.sqlite")
+                try:
+                    nc = sqlite3.connect(f"file:{dbp}?mode=ro", uri=True)
+                    rows = nc.execute("SELECT domain_names, forward_port, ssl_forced FROM proxy_host WHERE enabled=1").fetchall()
+                    for doms_json, fport, ssl in rows:
+                        doms = json.loads(doms_json)
+                        if doms and fport:
+                            proto = "https" if ssl else "http"
+                            mapping[int(fport)] = f"{proto}://{doms[0]}"
+                    nc.close()
+                    if mapping: return mapping
+                except Exception:
+                    pass
+    return mapping
+
 @app.get("/api/docker/scan")
 async def docker_scan():
     sock = "/var/run/docker.sock"
     if not os.path.exists(sock): return {"error": "No docker socket"}
     c = db(); ex = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}; c.close()
+    npm_map = get_npm_domains()
+    hip = get_host_ip()
     skip = ("postgres", "redis", "valkey", "gotenberg", "tika", "autoheal", "tailscale", "home-dashboard")
     found = list()
     try:
@@ -429,11 +452,14 @@ async def docker_scan():
             cln = nm.replace("ix-", "").split("-")[0] if nm.startswith("ix-") else nm
             pts = sorted(p["PublicPort"] for p in (ct.get("Ports") or list()) if p.get("PublicPort") not in (None, 53, 80, 443))
             if not pts: continue
-            u = f":{pts[0]}"; t = cln.capitalize()
-            found.append({"name": t, "slug": cln.lower(), "port": pts[0], "url": u, "category": guess_category(t, "System"), "exists": any(u in e for e in ex)})
-        return {"apps": found}
+            port = pts[0]
+            u = npm_map.get(port) or f"http://{hip}:{port}"
+            t = cln.capitalize()
+            found.append({"name": t, "slug": cln.lower(), "port": port, "url": u, "category": guess_category(t, "System"), "exists": any(u in e or f":{port}" in e for e in ex)})
+        return {"apps": found, "host_ip": hip}
     except Exception as e:
         return {"error": str(e)}
+
 @app.get("/api/backup")
 def backup():
     buf = io.BytesIO()
