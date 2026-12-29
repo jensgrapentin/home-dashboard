@@ -689,14 +689,6 @@ async function ldSys(){
   }catch(e){}
 }
 ldSys();setInterval(ldSys,10000);
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){
-    const openM=document.querySelector(".modal.open");
-    if(openM){closeMod(openM.id);return;}
-    if(document.activeElement===q&&q.value){q.value="";render();q.blur();}
-  }else if((e.key==="/"||(e.ctrlKey&&e.key.toLowerCase()==="k"))&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){
-    if(typeof q!=="undefined"&&q.offsetParent!==null){e.preventDefault();q.focus();q.select();}
-  }
-});
+
 
 </script></body></html>
