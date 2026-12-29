@@ -78,7 +78,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
     """)
     cols = [r["name"] for r in c.execute("PRAGMA table_info(profiles)").fetchall()]
-    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt","''"),("accent_col","''"),("accent_txt", "hidden","''"),("hidden","INTEGER DEFAULT 0")]:
+    for col, df in [("tile_size","'md'"),("avatar","'👤'"),("bg_image","''"),("bg_dim","'0.75'"),("card_bg","''"),("card_txt","''"),("accent_col","''"),("accent_txt", "hidden","''"),("hidden","INTEGER DEFAULT 0"),("pin_hash","TEXT DEFAULT ''")]:
         if col not in cols: c.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT DEFAULT {df}")
     ecols = [r["name"] for r in c.execute("PRAGMA table_info(events)").fetchall()]
     if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
@@ -302,6 +302,40 @@ def get_sysinfo():
         "disk_tot_gb": disk_tot_gb,
         "disk_pct": disk_pct
     }
+
+import hashlib
+
+def hash_pin(pin: str) -> str:
+    return hashlib.sha256(("hd_salt_" + pin.strip()).encode("utf-8")).hexdigest() if pin and pin.strip() else ""
+
+@app.post("/api/profiles/{pid}/pin")
+async def set_profile_pin(pid: int, req: Request):
+    d = await req.json()
+    old_pin = (d.get("old_pin") or "").strip()
+    new_pin = (d.get("new_pin") or "").strip()
+    c = db()
+    row = c.execute("SELECT pin_hash FROM profiles WHERE id=?", (pid,)).fetchone()
+    if not row:
+        c.close(); raise HTTPException(404)
+    cur_hash = row["pin_hash"] or ""
+    if cur_hash and hash_pin(old_pin) != cur_hash:
+        c.close(); raise HTTPException(403, "Falscher PIN")
+    c.execute("UPDATE profiles SET pin_hash=? WHERE id=?", (hash_pin(new_pin), pid))
+    c.commit(); c.close()
+    return {"ok": True, "has_pin": bool(new_pin)}
+
+@app.post("/api/profiles/{pid}/unlock")
+async def unlock_profile(pid: int, req: Request):
+    d = await req.json()
+    pin = (d.get("pin") or "").strip()
+    c = db()
+    row = c.execute("SELECT pin_hash FROM profiles WHERE id=?", (pid,)).fetchone()
+    c.close()
+    if not row: raise HTTPException(404)
+    cur_hash = row["pin_hash"] or ""
+    if not cur_hash or hash_pin(pin) == cur_hash:
+        return {"ok": True}
+    raise HTTPException(403, "Falscher PIN")
 
 @app.get("/api/about")
 def about_info():
