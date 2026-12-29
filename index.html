@@ -130,16 +130,40 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
     <div class="ulist" id="userList"></div><div class="icogrid" id="avPicker" style="display:none;max-height:110px"></div>
     <div class="row"><input id="newUserInp" data-ph="phUser" style="flex:1"><button class="pri" onclick="addProf()" data-i18n="addUser"></button></div>
   </div>
+  <div class="tpane" id="tUsr">
+    <div class="sbox" style="flex:1">
+      <div class="ulist" id="userList" style="max-height:210px"></div>
+      <div class="icogrid" id="avPicker" style="display:none;max-height:110px"></div>
+      <div class="row" style="margin-top:auto"><input id="newUserInp" data-ph="phUser" style="flex:1"><button class="pri" onclick="addProf()" data-i18n="addUser"></button></div>
+    </div>
+  </div>
+
   <div class="tpane" id="tSys">
-    <div class="lbl">ntfy.sh Push-URL (Alarme & Termine)</div>
-    <div class="row"><input id="sNtfy" style="flex:1" placeholder="ntfy.sh/dein-geheimer-topic"><button type="button" onclick="testNtfy()">🔔 Test</button></div>
-    <div class="lbl">Server LAN-IP (für Links hinter Reverse-Proxy / DuckDNS)</div><input id="sLanIp" placeholder="z.B. 192.168.178.10"><div class="lbl" data-i18n="searchUrl"></div>
-    <select id="sPreset" onchange="applySPreset(this.value)"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select>
-    <input id="sSearch">
-    <div class="row" style="justify-content:space-between;margin-top:4px"><button type="button" onclick="scanDocker()" data-i18n="scanBtn"></button><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div>
-    <div class="row"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
+    <div class="sbox">
+      <div class="lbl" data-i18n="lblDockerBox"></div>
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:.83rem;color:var(--mut)" data-i18n="descDockerBox"></span>
+        <button class="pri" type="button" onclick="scanDocker()" data-i18n="scanBtn"></button>
+      </div>
+    </div>
+
+    <div class="sbox">
+      <div class="lbl" data-i18n="lblBackupBox"></div>
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:.83rem;color:var(--mut)" data-i18n="descBackupBox"></span>
+        <div class="row"><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div>
+      </div>
+    </div>
+
+    <div class="sbox">
+      <div class="g2" style="align-items:end">
+        <div><div class="lbl" style="margin-bottom:4px">Server LAN-IP (Reverse-Proxy)</div><input id="sLanIp" style="width:100%" placeholder="z.B. 192.168.178.10"></div>
+        <div class="row" style="justify-content:flex-end"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
+      </div>
+    </div>
   </div>
 </div></div>
+
 <div class="modal" id="dlgMod" style="z-index:99"><div class="mbox" style="width:360px;min-width:280px;min-height:auto;resize:none;padding:16px">
   <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h3 id="dlgTitle" style="font-size:1rem;line-height:1.35"></h3><button onclick="closeDlg(null)">✕</button></div>
   <input id="dlgInp" onkeydown="if(event.key==='Enter')closeDlg(dlgInp.value)">
