@@ -340,6 +340,10 @@ def get_sysinfo():
         "dk_run": dk_run, "dk_tot": dk_tot
     }
 
+import hashlib
+def hash_pin(pin: str) -> str:
+    return hashlib.sha256(("hd_salt_" + pin.strip()).encode("utf-8")).hexdigest() if pin and pin.strip() else ""
+
 @app.post("/api/profiles/{pid}/pin")
 async def set_profile_pin(pid: int, req: Request):
     d = await req.json()
