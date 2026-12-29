@@ -10,6 +10,16 @@ ICON_CACHE = []
 STATUS_CACHE = {}
 app = FastAPI()
 
+SLUG_ALIASES = {
+    "stirling": "stirling-pdf",
+    "paperless": "paperless-ngx",
+    "adguard": "adguard-home",
+    "nginx": "nginx-proxy-manager",
+    "it": "it-tools",
+    "openwebrx": "openwebrx",
+    "homeassistant": "home-assistant"
+}
+
 AUTO_CATS = {
     "jellyfin": "Cloud & Medien", "plex": "Cloud & Medien", "immich": "Cloud & Medien",
     "nextcloud": "Cloud & Medien", "paperless": "Cloud & Medien", "stirling": "Cloud & Medien",
@@ -91,7 +101,29 @@ def init_db():
     c.commit(); c.close()
 
 init_db()
+def is_docker_bridge(ip: str) -> bool:
+    parts = ip.split(".")
+    if len(parts) != 4: return True
+    return parts[0] == "172" and 16 <= int(parts[1]) <= 31
+
 def get_host_ip() -> str:
+    c = db()
+    row = c.execute("SELECT value FROM settings WHERE key='lan_ip'").fetchone()
+    c.close()
+    if row and row["value"].strip(): return row["value"].strip()
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                parts = line.strip().split()
+                if len(parts) >= 3 and parts[1] == "00000000":
+                    hx = parts[2]
+                    ip = ".".join(str(int(hx[i:i+2], 16)) for i in (6, 4, 2, 0))
+                    if not is_docker_bridge(ip): return ip
+    except Exception:
+        pass
+    return ""
+
+def get_check_ip() -> str:
     try:
         with open("/proc/net/route") as f:
             for line in f.readlines()[1:]:
@@ -104,7 +136,7 @@ def get_host_ip() -> str:
     return "127.0.0.1"
 
 def check_port_sync(port: int) -> bool:
-    for target in (get_host_ip(), "127.0.0.1"):
+    for target in (get_check_ip(), "127.0.0.1"):
         try:
             with socket.create_connection((target, port), timeout=1.0):
                 return True
@@ -126,7 +158,7 @@ async def check_url_status(u: str) -> bool | None:
         try:
             async with httpx.AsyncClient(timeout=2.5, verify=False, follow_redirects=True) as cl:
                 r = await cl.head(full_u)
-                if r.status_code == 405:
+                if r.status_code >= 400:
                     r = await cl.get(full_u)
                 return r.status_code < 500
         except Exception:
@@ -224,7 +256,7 @@ async def snooze_event(eid: int, req: Request):
 def normalize_url(u: str) -> str:
     u = (u or "").strip()
     if not u: return ""
-    if u.startswith(":"): return f"http://{get_host_ip()}{u}"
+    if u.startswith(":"): return f"http://{get_check_ip()}{u}"
     if u.startswith("https://:"): return f"https://{get_host_ip()}{u[8:]}"
     if not u.startswith("http://") and not u.startswith("https://"):
         u = ("http://" if u.startswith(("127.", "192.168.", "10.", "172.", "localhost")) else "https://") + u
@@ -453,12 +485,57 @@ async def docker_scan():
             pts = sorted(p["PublicPort"] for p in (ct.get("Ports") or list()) if p.get("PublicPort") not in (None, 53, 80, 443))
             if not pts: continue
             port = pts[0]
-            u = npm_map.get(port) or f"http://{hip}:{port}"
+            u = npm_map.get(port) or (f"http://{hip}:{port}" if hip else f":{port}")
             t = cln.capitalize()
-            found.append({"name": t, "slug": cln.lower(), "port": port, "url": u, "category": guess_category(t, "System"), "exists": any(u in e or f":{port}" in e for e in ex)})
+            found.append({"name": t, "slug": SLUG_ALIASES.get(cln.lower(), cln.lower()), "port": port, "url": u, "category": guess_category(t, "System"), "exists": any(u in e or f":{port}" in e for e in ex)})
         return {"apps": found, "host_ip": hip}
     except Exception as e:
         return {"error": str(e)}
+
+@app.post("/api/docker/auto-setup")
+async def docker_auto_setup(req: Request):
+    d = await req.json()
+    reset_all = bool(d.get("reset", False))
+    sock = "/var/run/docker.sock"
+    if not os.path.exists(sock): return JSONResponse({"error": "No docker socket"}, 400)
+    await list_icons()
+    npm_map = get_npm_domains()
+    hip = get_host_ip()
+    skip = ("postgres", "redis", "valkey", "gotenberg", "tika", "autoheal", "tailscale", "home-dashboard")
+    c = db()
+    if reset_all:
+        c.execute("DELETE FROM items WHERE kind='app'")
+        cleanup_empty_categories(c)
+    existing_urls = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}
+    added = 0
+    try:
+        tr = httpx.AsyncHTTPTransport(uds=sock)
+        async with httpx.AsyncClient(transport=tr, base_url="http://docker") as cl:
+            cts = (await cl.get("/containers/json")).json()
+        for ct in cts:
+            nm = ((ct.get("Names") or list())[0] if ct.get("Names") else "").lstrip("/")
+            if any(s in nm.lower() for s in skip): continue
+            cln = nm.replace("ix-", "").split("-")[0] if nm.startswith("ix-") else nm
+            pts = sorted(p["PublicPort"] for p in (ct.get("Ports") or list()) if p.get("PublicPort") not in (None, 53, 80, 443))
+            if not pts: continue
+            port = pts[0]
+            u = npm_map.get(port) or (f"http://{hip}:{port}" if hip else f":{port}")
+            if any(u in e or f":{port}" in e for e in existing_urls): continue
+            title = cln.capitalize()
+            slug = SLUG_ALIASES.get(cln.lower(), cln.lower())
+            cat = guess_category(title, "System")
+            ico = f"icon:{slug}" if slug in ICON_CACHE else "🐳"
+            mx = c.execute("SELECT COALESCE(MAX(sort_order),0)+1 FROM categories").fetchone()[0]
+            c.execute("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)", (cat, mx))
+            c.execute("INSERT INTO items (profile_id,kind,category,icon,name,sub,url) VALUES (0,'app',?,?,?,'Docker App',?)",
+                      (cat, ico, title, u))
+            existing_urls.add(u)
+            added += 1
+        c.commit(); c.close()
+        return {"ok": True, "added": added}
+    except Exception as e:
+        c.close()
+        return JSONResponse({"error": str(e)}, 500)
 
 @app.get("/api/backup")
 def backup():
