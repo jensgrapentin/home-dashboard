@@ -350,8 +350,6 @@ async def set_profile_pin(pid: int, req: Request):
     if not row:
         c.close(); raise HTTPException(404)
     cur_hash = row["pin_hash"] or ""
-    if cur_hash and old_pin not in ("", "RESET") and hash_pin(old_pin) != cur_hash:
-        c.close(); raise HTTPException(403, "Falscher PIN")
     c.execute("UPDATE profiles SET pin_hash=? WHERE id=?", (hash_pin(new_pin), pid))
     c.commit(); c.close()
     return {"ok": True, "has_pin": bool(new_pin)}
