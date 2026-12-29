@@ -141,7 +141,7 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
   </div>
 </div></div>
 <div class="modal" id="dlgMod" style="z-index:99"><div class="mbox" style="width:360px;min-width:280px;min-height:auto;resize:none;padding:16px">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 id="dlgTitle"></h3><button onclick="closeDlg(null)">✕</button></div>
+  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><h3 id="dlgTitle" style="font-size:1rem;line-height:1.35"></h3><button onclick="closeDlg(null)">✕</button></div>
   <input id="dlgInp" onkeydown="if(event.key==='Enter')closeDlg(dlgInp.value)">
   <div class="row"><button onclick="closeDlg(null)" data-i18n="cancel"></button><button class="pri" onclick="closeDlg(dlgMode==='confirm'?true:dlgInp.value)">OK</button></div>
 </div></div>
