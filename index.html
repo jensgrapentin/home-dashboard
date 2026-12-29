@@ -278,6 +278,21 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
 <script>
+function initTopWidgetDnd(){
+  const bar=document.querySelector(".top-widgets");
+  if(!bar)return;
+  const saved=JSON.parse(localStorage.getItem("top_widget_order")||"[]");
+  saved.forEach(id=>{const el=document.getElementById(id);if(el&&el.parentElement===bar)bar.appendChild(el);});
+  let dragEl=null;
+  bar.querySelectorAll(":scope > div").forEach(box=>{
+    box.setAttribute("draggable","true");
+    box.addEventListener("dragstart",e=>{if(!document.body.classList.contains("edit")){e.preventDefault();return;}dragEl=box;box.style.opacity="0.5";});
+    box.addEventListener("dragend",()=>{box.style.opacity="";dragEl=null;const ord=[...bar.children].map(x=>x.id).filter(Boolean);localStorage.setItem("top_widget_order",JSON.stringify(ord));});
+    box.addEventListener("dragover",e=>{if(dragEl&&dragEl!==box)e.preventDefault();});
+    box.addEventListener("drop",e=>{if(!dragEl||dragEl===box)return;e.preventDefault();const kids=[...bar.children];if(kids.indexOf(dragEl)<kids.indexOf(box))box.after(dragEl);else box.before(dragEl);});
+  });
+}
+
 function getCatOptions(ex){return Array.from(new Set([...(S&&S.categories?S.categories:new Array(0)),...(ex||new Array(0)),"Lesezeichen","System","Cloud & Medien","Technik & IT","Smart Home","Wetter & Funk","3D & Tools","Medien & Streaming","Nachrichten","Shopping","Finanzen"]));}
 let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
@@ -380,7 +395,7 @@ async function load(){
   applyTheme(themeSel.value);applyCardColors(S.profile.card_bg,S.profile.card_txt);
   if(S.profile.card_bg)cBgPick.value=S.profile.card_bg;if(S.profile.card_txt)cTxtPick.value=S.profile.card_txt;
   applyBg(S.profile.bg_image,bgDim.value);setAccColor(S.profile.accent_col||"",S.profile.accent_txt||"");if(S.profile.accent_col&&typeof cAccPick!=="undefined")cAccPick.value=S.profile.accent_col;if(S.profile.accent_txt&&typeof cAccTxtPick!=="undefined")cAccTxtPick.value=S.profile.accent_txt;applySize(sizeSel.value);applyLang(langSel.value);
-  renderUsers();renderEvents();render();
+  renderUsers();renderEvents();render();if(!window._topDndInit){window._topDndInit=1;initTopWidgetDnd();}
 }
 function tickClock(){const now=new Date(),l=(S&&S.profile.lang)==="en"?"en-US":"de-DE";clkTime.textContent=now.toLocaleTimeString(l);clkDate.textContent=now.toLocaleDateString(l,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
 setInterval(tickClock,1000);tickClock();
