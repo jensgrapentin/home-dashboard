@@ -364,7 +364,7 @@ function applyTopWidgetOrder(){
     if(box.dataset.dndReady)return;
     box.dataset.dndReady="1";
     box.setAttribute("draggable","true");
-    box.addEventListener("dragstart",e=>{if(!document.body.classList.contains("edit")){e.preventDefault();return;}window._dragTopBox=box;box.style.opacity="0.5";});
+    box.addEventListener("dragstart",e=>{if(!editMode){e.preventDefault();return;}window._dragTopBox=box;box.style.opacity="0.5";});
     box.addEventListener("dragend",()=>{box.style.opacity="";window._dragTopBox=null;const ord=[...bar.children].map(x=>x.id).filter(Boolean);localStorage.setItem("top_widget_order",JSON.stringify(ord));});
     box.addEventListener("dragover",e=>{if(window._dragTopBox&&window._dragTopBox!==box)e.preventDefault();});
     box.addEventListener("drop",e=>{if(!window._dragTopBox||window._dragTopBox===box)return;e.preventDefault();const kids=[...bar.children];if(kids.indexOf(window._dragTopBox)<kids.indexOf(box))box.after(window._dragTopBox);else box.before(window._dragTopBox);});
@@ -443,7 +443,7 @@ function initTopWidgetDnd(){
   let dragEl=null;
   bar.querySelectorAll(":scope > div").forEach(box=>{
     box.setAttribute("draggable","true");
-    box.addEventListener("dragstart",e=>{if(!document.body.classList.contains("edit")){e.preventDefault();return;}dragEl=box;box.style.opacity="0.5";});
+    box.addEventListener("dragstart",e=>{if(!editMode){e.preventDefault();return;}dragEl=box;box.style.opacity="0.5";});
     box.addEventListener("dragend",()=>{box.style.opacity="";dragEl=null;const ord=[...bar.children].map(x=>x.id).filter(Boolean);localStorage.setItem("top_widget_order",JSON.stringify(ord));});
     box.addEventListener("dragover",e=>{if(dragEl&&dragEl!==box)e.preventDefault();});
     box.addEventListener("drop",e=>{if(!dragEl||dragEl===box)return;e.preventDefault();const kids=[...bar.children];if(kids.indexOf(dragEl)<kids.indexOf(box))box.after(dragEl);else box.before(dragEl);});
@@ -594,10 +594,10 @@ function renderUsers(){
       const pinBtn=document.createElement("button");pinBtn.type="button";pinBtn.title="PIN-Schutz";pinBtn.textContent=p.has_pin?"🔒":"🔓";pinBtn.onclick=()=>openPinSetup(p.id,p.has_pin?1:0,p.name);
       right.append(pinBtn);
     }
-    const renBtn=document.createElement("button");renBtn.type="button";renBtn.textContent="✏️";renBtn.onclick=()=>renUser(p.id,p.name);
+    const renBtn=document.createElement("button");renBtn.type="button";renBtn.textContent="✏️";renBtn.onclick=()=>renProf(p.id,p.name);
     right.append(renBtn);
     if(p.id!==1){
-      const delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="🗑️";delBtn.onclick=()=>delUser(p.id);
+      const delBtn=document.createElement("button");delBtn.type="button";delBtn.textContent="🗑️";delBtn.onclick=()=>delProf(p.id);
       right.append(delBtn);
     }
     row.append(left,right);
@@ -629,7 +629,7 @@ async function toggleVis(id){let hid=JSON.parse(S.profile.hidden_ids||"[]");hid=
 async function dropItem(e,tid,tc){e.stopPropagation();if(!dragId||dragId===tid)return;const dr=S.items.find(x=>x.id===dragId);if(dr&&dr.category!==tc)await fetch("/api/items/"+dragId+"/move",{method:"POST",body:JSON.stringify({category:tc})});let ord=S.items.map(i=>i.id);const cur=JSON.parse(S.profile.order_ids||"[]");if(cur.length)ord=[...new Set([...cur,...ord])];ord=ord.filter(x=>x!==dragId);ord.splice(ord.indexOf(tid),0,dragId);await fetch("/api/profile/"+S.profile.id,{method:"POST",body:JSON.stringify({order_ids:ord})});load()}
 async function dropToCat(e,tc){e.preventDefault();if(!dragId)return;const dr=S.items.find(x=>x.id===dragId);if(dr&&dr.category!==tc){await fetch("/api/items/"+dragId+"/move",{method:"POST",body:JSON.stringify({category:tc})});load()}}
 function toggleEdit(){editMode=!editMode;editBtn.classList.toggle("act",editMode);brandEditBtn.style.display=editMode?"inline-block":"none";render()}
-function switchProf(id){localStorage.setItem("hd_pid",id);load()}
+window._unlockedProfs=window._unlockedProfs||{};function switchProf(id){const t=(S&&S.profiles||new Array(0)).find(x=>String(x.id)===String(id));if(t&&t.has_pin&&!window._unlockedProfs[t.id]){profSel.value=S.profile.id;openPinUnlock(t.id,t.name);return;}localStorage.setItem("hd_pid",id);load()}
 async function addProf(){const n=newUserInp.value.trim();if(!n)return;newUserInp.value="";const r=await(await fetch("/api/profiles",{method:"POST",body:JSON.stringify({name:n})})).json();switchProf(r.id)}
 async function renProf(id,old){const d=I18N[S.profile.lang]||I18N.de;const n=await uiPrompt(d.renamePrompt,old);if(!n||!n.trim())return;await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({name:n.trim()})});load()}
 async function delProf(id){const d=I18N[S.profile.lang]||I18N.de;if(!(await uiConfirm(d.confirmDel)))return;await fetch("/api/profile/"+id,{method:"DELETE"});if(S.profile.id===id)localStorage.setItem("hd_pid",1);load()}
