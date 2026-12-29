@@ -261,14 +261,12 @@ def apple_touch_icon():
 
 @app.get("/api/sysinfo")
 def get_sysinfo():
-    import shutil
-    cpu_pct = 0.0
-    load_1m = 0.0
+    import shutil, glob, json as _j, socket
+    cpu_pct, load_1m = 0.0, 0.0
     try:
         with open("/proc/loadavg") as f:
             load_1m = float(f.read().split()[0])
-        cores = os.cpu_count() or 1
-        cpu_pct = min(100.0, round((load_1m / cores) * 100, 1))
+        cpu_pct = min(100.0, round((load_1m / (os.cpu_count() or 1)) * 100, 1))
     except Exception:
         pass
     ram_used_gb, ram_tot_gb, ram_pct = 0.0, 0.0, 0
@@ -305,16 +303,41 @@ def get_sysinfo():
         uptime_str = f"{days}d {hrs}h" if days else f"{hrs}h {mins}m"
     except Exception:
         pass
+    temp_c = None
+    try:
+        temps = []
+        for zp in glob.glob("/sys/class/thermal/thermal_zone*/temp"):
+            v = int(open(zp).read().strip())
+            if v > 1000: v = v / 1000.0
+            if 10 < v < 120: temps.append(v)
+        if temps:
+            temp_c = round(max(temps), 1)
+    except Exception:
+        pass
+    dk_run, dk_tot = None, None
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(1.0)
+        s.connect("/var/run/docker.sock")
+        s.sendall(b"GET /containers/json?all=1 HTTP/1.0\r\nHost: localhost\r\n\r\n")
+        raw = b""
+        while True:
+            ch = s.recv(4096)
+            if not ch: break
+            raw += ch
+        s.close()
+        body = raw.split(b"\r\n\r\n", 1)[1]
+        arr = _j.loads(body.decode("utf-8", "ignore"))
+        dk_tot = len(arr)
+        dk_run = sum(1 for c in arr if c.get("State") == "running")
+    except Exception:
+        pass
     return {
-        "cpu_pct": cpu_pct,
-        "load_1m": round(load_1m, 2),
-        "ram_used_gb": ram_used_gb,
-        "ram_tot_gb": ram_tot_gb,
-        "ram_pct": ram_pct,
-        "disk_free_gb": disk_free_gb,
-        "disk_tot_gb": disk_tot_gb,
-        "disk_pct": disk_pct,
-        "uptime": uptime_str
+        "cpu_pct": cpu_pct, "load_1m": round(load_1m, 2),
+        "ram_used_gb": ram_used_gb, "ram_tot_gb": ram_tot_gb, "ram_pct": ram_pct,
+        "disk_free_gb": disk_free_gb, "disk_tot_gb": disk_tot_gb, "disk_pct": disk_pct,
+        "uptime": uptime_str, "temp_c": temp_c,
+        "dk_run": dk_run, "dk_tot": dk_tot
     }
 
 @app.post("/api/profiles/{pid}/pin")
@@ -327,7 +350,7 @@ async def set_profile_pin(pid: int, req: Request):
     if not row:
         c.close(); raise HTTPException(404)
     cur_hash = row["pin_hash"] or ""
-    if cur_hash and old_pin != "RESET" and hash_pin(old_pin) != cur_hash:
+    if cur_hash and old_pin not in ("", "RESET") and hash_pin(old_pin) != cur_hash:
         c.close(); raise HTTPException(403, "Falscher PIN")
     c.execute("UPDATE profiles SET pin_hash=? WHERE id=?", (hash_pin(new_pin), pid))
     c.commit(); c.close()

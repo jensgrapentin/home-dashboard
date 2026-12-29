@@ -56,8 +56,8 @@ body.edit .top-widgets > div:active{cursor:grabbing!important}
 .sbar-bg{height:5px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden;margin-top:3px}
 .sbar-fill{height:100%;border-radius:99px;background:var(--acc);transition:width .35s ease}
 .top-widgets > div{position:relative;box-sizing:border-box}
-body.edit .top-widgets > div{resize:horizontal;overflow:hidden;border-style:dashed;border-color:var(--acc)}
-body.edit .top-widgets > div::after{content:"◢";position:absolute;right:4px;bottom:1px;font-size:.75rem;color:var(--acc);pointer-events:none;opacity:.85}
+body.edit .top-widgets > div{border-style:dashed;border-color:var(--acc)}
+.w-resizer{display:none;position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:ew-resize;color:var(--acc);font-size:.75rem;align-items:flex-end;justify-content:flex-end;padding:0 3px 1px 0;user-select:none;z-index:5}body.edit .w-resizer{display:flex}
 </style></head><body>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -92,6 +92,14 @@ body.edit .top-widgets > div::after{content:"◢";position:absolute;right:4px;bo
     <div id="sysItemUp">
       <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">⏱️ Uptime</span><b class="mv" style="font-size:.82rem" id="sysUpVal">--</b></div>
       <div style="font-size:.7rem;color:var(--mut);margin-top:2px" id="sysLoadVal">Load: --</div>
+    </div>
+    <div id="sysItemDk">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">🐳 Docker</span><b class="mv" style="font-size:.82rem" id="sysDkVal">-- / --</b></div>
+      <div class="sbar-bg"><div class="sbar-fill" id="sysDkBar" style="width:0%"></div></div>
+    </div>
+    <div id="sysItemTmp">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">🌡️ Temp</span><b class="mv" style="font-size:.82rem" id="sysTmpVal">-- °C</b></div>
+      <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
     </div>
   </div>
 </div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button class="pri" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
@@ -146,6 +154,8 @@ body.edit .top-widgets > div::after{content:"◢";position:absolute;right:4px;bo
         <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysRam"> 💾 RAM</label>
         <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysDisk"> 💿 <span data-i18n="sysDisk"></span></label>
         <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysUp"> ⏱️ Uptime</label>
+        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysDk"> 🐳 Docker</label>
+        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysTmp"> 🌡️ Temp</label>
       </div>
     </div></div>
     <div class="sbox"><div class="lbl" data-i18n="searchUrl"></div><div class="row"><select id="sPreset" onchange="applySPreset(this.value)" style="width:185px"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select><input id="sSearch" style="flex:1"></div></div>
@@ -326,7 +336,7 @@ function openPinSetup(id,hasPin,name){
   const realHas=prof?Boolean(prof.has_pin):Boolean(hasPin);
   _pinMode="set";_pinTargetId=id;_pinHasCur=realHas;
   pinModTitle.textContent="🔒 PIN: "+name;
-  pinOldRow.style.display=realHas?"block":"none";
+  pinOldRow.style.display="none";
   pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
   pinNewInp.placeholder=realHas?"Neuer PIN (leer = PIN löschen)...":"Neuen PIN festlegen...";
   pinMod.classList.add("open");
@@ -389,24 +399,39 @@ document.addEventListener("keydown",e=>{
 
 function initWidgetResize(){
   const bar=document.querySelector(".top-widgets");
-  if(!bar||window._wResInit)return;
-  window._wResInit=1;
+  if(!bar)return;
   const savedW=JSON.parse(localStorage.getItem("top_widget_widths")||"{}");
   bar.querySelectorAll(":scope > div").forEach(box=>{
     if(box.id&&savedW[box.id]){
       box.style.setProperty("width",savedW[box.id],"important");
       box.style.setProperty("flex","0 0 "+savedW[box.id],"important");
     }
-    new ResizeObserver(()=>{
-      if(!editMode||!box.id)return;
-      const w=Math.round(box.getBoundingClientRect().width)+"px";
-      if(box.style.width){
-        box.style.setProperty("flex","0 0 "+w,"important");
-        const cur=JSON.parse(localStorage.getItem("top_widget_widths")||"{}");
-        cur[box.id]=w;
-        localStorage.setItem("top_widget_widths",JSON.stringify(cur));
-      }
-    }).observe(box);
+    if(box.querySelector(".w-resizer"))return;
+    const h=document.createElement("span");
+    h.className="w-resizer";h.textContent="◢";h.title="Breite ziehen";
+    h.addEventListener("mousedown",e=>{
+      e.preventDefault();e.stopPropagation();
+      box.setAttribute("draggable","false");
+      const startX=e.clientX,startW=box.getBoundingClientRect().width;
+      const onMove=ev=>{
+        const nw=Math.max(170,Math.round(startW+(ev.clientX-startX)))+"px";
+        box.style.setProperty("width",nw,"important");
+        box.style.setProperty("flex","0 0 "+nw,"important");
+      };
+      const onUp=()=>{
+        document.removeEventListener("mousemove",onMove);
+        document.removeEventListener("mouseup",onUp);
+        box.setAttribute("draggable","true");
+        if(box.id){
+          const cur=JSON.parse(localStorage.getItem("top_widget_widths")||"{}");
+          cur[box.id]=box.style.width;
+          localStorage.setItem("top_widget_widths",JSON.stringify(cur));
+        }
+      };
+      document.addEventListener("mousemove",onMove);
+      document.addEventListener("mouseup",onUp);
+    });
+    box.appendChild(h);
   });
 }
 function applyTopWidgetOrder(){
@@ -546,11 +571,11 @@ async function load(){
   const dt=S.settings.dash_title||"Home Dashboard",di=S.settings.dash_icon||"🏠";
   dashTitle.textContent=dt;document.title=dt;dashIco.innerHTML=renderIcoHtml(di);
   sDashTitle.value=dt;sDashIco.value=di;
-  chkClock.checked=S.settings.show_clock!=="0";chkEvents.checked=S.settings.show_events!=="0";chkStatus.checked=S.settings.show_status!=="0";chkGong.checked=S.settings.alarm_sound!=="0";chkSearch.checked=S.settings.show_search!=="0";chkWeather.checked=S.settings.show_weather!=="0";const _sc=getShortcuts();if(typeof scKeySearch!=="undefined"){scKeySearch.value=_sc.search;scKeyEdit.value=_sc.edit;scKeyEvent.value=_sc.event;}if(typeof chkSys!=="undefined"){chkSys.checked=S.settings.show_sys!=="0";if(typeof sysSubOpts!=="undefined")sysSubOpts.style.display=chkSys.checked?"flex":"none";}if(typeof chkSysCpu!=="undefined"){chkSysCpu.checked=S.settings.show_sys_cpu!=="0";chkSysRam.checked=S.settings.show_sys_ram!=="0";chkSysDisk.checked=S.settings.show_sys_disk!=="0";chkSysUp.checked=S.settings.show_sys_up!=="0";}
+  chkClock.checked=S.settings.show_clock!=="0";chkEvents.checked=S.settings.show_events!=="0";chkStatus.checked=S.settings.show_status!=="0";chkGong.checked=S.settings.alarm_sound!=="0";chkSearch.checked=S.settings.show_search!=="0";chkWeather.checked=S.settings.show_weather!=="0";const _sc=getShortcuts();if(typeof scKeySearch!=="undefined"){scKeySearch.value=_sc.search;scKeyEdit.value=_sc.edit;scKeyEvent.value=_sc.event;}if(typeof chkSys!=="undefined"){chkSys.checked=S.settings.show_sys!=="0";if(typeof sysSubOpts!=="undefined")sysSubOpts.style.display=chkSys.checked?"flex":"none";}if(typeof chkSysCpu!=="undefined"){chkSysCpu.checked=S.settings.show_sys_cpu!=="0";chkSysRam.checked=S.settings.show_sys_ram!=="0";chkSysDisk.checked=S.settings.show_sys_disk!=="0";chkSysUp.checked=S.settings.show_sys_up!=="0";chkSysDk.checked=S.settings.show_sys_dk!=="0";chkSysTmp.checked=S.settings.show_sys_tmp!=="0";}
   if(typeof sysItemCpu!=="undefined")sysItemCpu.style.display=S.settings.show_sys_cpu==="0"?"none":"block";
   if(typeof sysItemRam!=="undefined")sysItemRam.style.display=S.settings.show_sys_ram==="0"?"none":"block";
   if(typeof sysItemDisk!=="undefined")sysItemDisk.style.display=S.settings.show_sys_disk==="0"?"none":"block";
-  if(typeof sysItemUp!=="undefined")sysItemUp.style.display=S.settings.show_sys_up==="0"?"none":"block";
+  if(typeof sysItemUp!=="undefined")sysItemUp.style.display=S.settings.show_sys_up==="0"?"none":"block";if(typeof sysItemDk!=="undefined")sysItemDk.style.display=S.settings.show_sys_dk==="0"?"none":"block";if(typeof sysItemTmp!=="undefined")sysItemTmp.style.display=S.settings.show_sys_tmp==="0"?"none":"block";
   themeSel.value=S.profile.theme||"auto";sizeSel.value=S.profile.tile_size||"md";langSel.value=S.profile.lang||"de";bgDim.value=S.profile.bg_dim||"0.75";
   applyTheme(themeSel.value);applyCardColors(S.profile.card_bg,S.profile.card_txt);
   if(S.profile.card_bg)cBgPick.value=S.profile.card_bg;if(S.profile.card_txt)cTxtPick.value=S.profile.card_txt;
@@ -690,7 +715,7 @@ function openSet(){
     "<b>✏️ Bearbeiten-Modus:</b> Klicke oben rechts auf den Stift, um Apps/Lesezeichen hinzuzufügen, Kacheln anzupassen, per Drag &amp; Drop zu sortieren oder Titel &amp; Logo zu ändern.<br><b>🐳 Docker-Erkennung:</b> Unter <i>Apps &amp; Backup</i> kannst du laufende Docker-Container scannen, gezielt importieren oder komplett neu einrichten.<br><b>🔖 Lesezeichen:</b> Importiere <code>bookmarks.html</code>-Dateien aus Browsern oder Lesezeichen-Managern inklusive automatischer Kategorisierung oder exportiere deine Links.<br><b>🎨 Design &amp; Profile:</b> Jedes Familienmitglied hat ein eigenes Profil mit individuellem Theme, Hintergrundbild und eigenen Farben.<br><b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
   setMod.classList.add("open");
 }
-async function saveSet(){if(typeof scKeySearch!=="undefined")localStorage.setItem("hd_shortcuts",JSON.stringify({search:scKeySearch.value.trim(),edit:scKeyEdit.value.trim(),event:scKeyEvent.value.trim()}));const body={weather_url:sWeather.value,search_url:sSearch.value,ntfy_url:sNtfy.value,lan_ip:sLanIp.value.trim(),location_name:sLocName.value,lat:sLat.value,lon:sLon.value};if(typeof chkClock!=="undefined"){body.show_clock=chkClock.checked?"1":"0";body.show_events=chkEvents.checked?"1":"0";body.show_status=chkStatus.checked?"1":"0";body.alarm_sound=chkGong.checked?"1":"0";body.show_search=chkSearch.checked?"1":"0";body.show_weather=chkWeather.checked?"1":"0";if(typeof chkSys!=="undefined")body.show_sys=chkSys.checked?"1":"0";if(typeof chkSysCpu!=="undefined"){body.show_sys_cpu=chkSysCpu.checked?"1":"0";body.show_sys_ram=chkSysRam.checked?"1":"0";body.show_sys_disk=chkSysDisk.checked?"1":"0";body.show_sys_up=chkSysUp.checked?"1":"0";}}await fetch("/api/settings",{method:"POST",body:JSON.stringify(body)});closeMod("setMod");load();ldW();}
+async function saveSet(){if(typeof scKeySearch!=="undefined")localStorage.setItem("hd_shortcuts",JSON.stringify({search:scKeySearch.value.trim(),edit:scKeyEdit.value.trim(),event:scKeyEvent.value.trim()}));const body={weather_url:sWeather.value,search_url:sSearch.value,ntfy_url:sNtfy.value,lan_ip:sLanIp.value.trim(),location_name:sLocName.value,lat:sLat.value,lon:sLon.value};if(typeof chkClock!=="undefined"){body.show_clock=chkClock.checked?"1":"0";body.show_events=chkEvents.checked?"1":"0";body.show_status=chkStatus.checked?"1":"0";body.alarm_sound=chkGong.checked?"1":"0";body.show_search=chkSearch.checked?"1":"0";body.show_weather=chkWeather.checked?"1":"0";if(typeof chkSys!=="undefined")body.show_sys=chkSys.checked?"1":"0";if(typeof chkSysCpu!=="undefined"){body.show_sys_cpu=chkSysCpu.checked?"1":"0";body.show_sys_ram=chkSysRam.checked?"1":"0";body.show_sys_disk=chkSysDisk.checked?"1":"0";body.show_sys_up=chkSysUp.checked?"1":"0";body.show_sys_dk=chkSysDk.checked?"1":"0";body.show_sys_tmp=chkSysTmp.checked?"1":"0";}}await fetch("/api/settings",{method:"POST",body:JSON.stringify(body)});closeMod("setMod");load();ldW();}
 async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
 document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
 function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
@@ -760,7 +785,7 @@ async function ldSys(){
     if(typeof sysDiskVal!=="undefined")sysDiskVal.textContent=d.disk_free_gb+" GB "+(isEn?"free":"frei");
     if(typeof sysDiskBar!=="undefined")sysDiskBar.style.width=Math.min(100,d.disk_pct)+"%";
     if(typeof sysUpVal!=="undefined")sysUpVal.textContent=d.uptime||"-";
-    if(typeof sysLoadVal!=="undefined")sysLoadVal.textContent="Load (1m): "+(d.load_1m??"-");
+    if(typeof sysLoadVal!=="undefined")sysLoadVal.textContent="Load (1m): "+(d.load_1m??"-");if(typeof sysDkVal!=="undefined")sysDkVal.textContent=d.dk_tot!=null?(d.dk_run+" / "+d.dk_tot):"-";if(typeof sysDkBar!=="undefined")sysDkBar.style.width=d.dk_tot?Math.round((d.dk_run/d.dk_tot)*100)+"%":"0%";if(typeof sysTmpVal!=="undefined")sysTmpVal.textContent=d.temp_c!=null?(d.temp_c+" °C"):"-";if(typeof sysTmpBar!=="undefined")sysTmpBar.style.width=d.temp_c?Math.min(100,Math.round(d.temp_c))+"%":"0%";
   }catch(e){}
 }
 ldSys();setInterval(ldSys,10000);
