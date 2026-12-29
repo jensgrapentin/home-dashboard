@@ -231,6 +231,78 @@ def get_app_version() -> dict:
         "repo": "https://github.com"
     }
 
+import shutil
+from fastapi.responses import JSONResponse
+
+@app.get("/manifest.json")
+def pwa_manifest():
+    c = db()
+    st = dict(c.execute("SELECT key, value FROM settings").fetchall())
+    c.close()
+    title = st.get("dash_title") or "Home Dashboard"
+    return JSONResponse({
+        "name": title,
+        "short_name": title[:20],
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "icons": [
+            {"src": "/apple-touch-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+        ]
+    })
+
+@app.get("/apple-touch-icon.png")
+def apple_touch_icon():
+    for path in ("/app/icon.png", "icon.png"):
+        if os.path.exists(path):
+            return FileResponse(path, media_type="image/png")
+    return Response(status_code=404)
+
+@app.get("/api/sysinfo")
+def get_sysinfo():
+    cpu_pct = 0.0
+    try:
+        load1 = float(open("/proc/loadavg").read().split()[0])
+        cores = os.cpu_count() or 1
+        cpu_pct = min(100.0, round((load1 / cores) * 100.0, 1))
+    except Exception:
+        pass
+    ram_used_gb, ram_tot_gb, ram_pct = 0.0, 0.0, 0.0
+    try:
+        mem = {}
+        for line in open("/proc/meminfo"):
+            parts = line.split()
+            if len(parts) >= 2:
+                mem[parts[0].rstrip(":")] = int(parts[1])
+        tot = mem.get("MemTotal", 0)
+        avail = mem.get("MemAvailable", mem.get("MemFree", 0))
+        if tot > 0:
+            used = max(0, tot - avail)
+            ram_tot_gb = round(tot / (1024 * 1024), 1)
+            ram_used_gb = round(used / (1024 * 1024), 1)
+            ram_pct = round((used / tot) * 100.0, 1)
+    except Exception:
+        pass
+    disk_free_gb, disk_tot_gb, disk_pct = 0.0, 0.0, 0.0
+    try:
+        target = "/data" if os.path.exists("/data") else "/"
+        du = shutil.disk_usage(target)
+        disk_tot_gb = round(du.total / (1024**3), 1)
+        disk_free_gb = round(du.free / (1024**3), 1)
+        disk_pct = round(((du.total - du.free) / du.total) * 100.0, 1) if du.total else 0.0
+    except Exception:
+        pass
+    return {
+        "cpu_pct": cpu_pct,
+        "ram_used_gb": ram_used_gb,
+        "ram_tot_gb": ram_tot_gb,
+        "ram_pct": ram_pct,
+        "disk_free_gb": disk_free_gb,
+        "disk_tot_gb": disk_tot_gb,
+        "disk_pct": disk_pct
+    }
+
 @app.get("/api/about")
 def about_info():
     return get_app_version()
