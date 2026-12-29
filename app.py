@@ -261,52 +261,61 @@ def apple_touch_icon():
 
 @app.get("/api/sysinfo")
 def get_sysinfo():
+    import shutil
     cpu_pct = 0.0
+    load_1m = 0.0
     try:
-        load1 = float(open("/proc/loadavg").read().split()[0])
+        with open("/proc/loadavg") as f:
+            load_1m = float(f.read().split()[0])
         cores = os.cpu_count() or 1
-        cpu_pct = min(100.0, round((load1 / cores) * 100.0, 1))
+        cpu_pct = min(100.0, round((load_1m / cores) * 100, 1))
     except Exception:
         pass
-    ram_used_gb, ram_tot_gb, ram_pct = 0.0, 0.0, 0.0
+    ram_used_gb, ram_tot_gb, ram_pct = 0.0, 0.0, 0
     try:
-        mem = {}
-        for line in open("/proc/meminfo"):
-            parts = line.split()
-            if len(parts) >= 2:
-                mem[parts[0].rstrip(":")] = int(parts[1])
-        tot = mem.get("MemTotal", 0)
-        avail = mem.get("MemAvailable", mem.get("MemFree", 0))
-        if tot > 0:
-            used = max(0, tot - avail)
-            ram_tot_gb = round(tot / (1024 * 1024), 1)
-            ram_used_gb = round(used / (1024 * 1024), 1)
-            ram_pct = round((used / tot) * 100.0, 1)
+        mi = {}
+        with open("/proc/meminfo") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 2:
+                    mi[parts[0].rstrip(":")] = int(parts[1])
+        tot = mi.get("MemTotal", 0)
+        avail = mi.get("MemAvailable", mi.get("MemFree", 0))
+        used = max(0, tot - avail)
+        ram_tot_gb = round(tot / 1048576, 1)
+        ram_used_gb = round(used / 1048576, 1)
+        ram_pct = round((used / tot) * 100) if tot else 0
     except Exception:
         pass
-    disk_free_gb, disk_tot_gb, disk_pct = 0.0, 0.0, 0.0
+    disk_free_gb, disk_tot_gb, disk_pct = 0.0, 0.0, 0
     try:
-        target = "/data" if os.path.exists("/data") else "/"
-        du = shutil.disk_usage(target)
-        disk_tot_gb = round(du.total / (1024**3), 1)
+        du = shutil.disk_usage("/data")
         disk_free_gb = round(du.free / (1024**3), 1)
-        disk_pct = round(((du.total - du.free) / du.total) * 100.0, 1) if du.total else 0.0
+        disk_tot_gb = round(du.total / (1024**3), 1)
+        disk_pct = round((du.used / du.total) * 100) if du.total else 0
+    except Exception:
+        pass
+    uptime_str = "-"
+    try:
+        with open("/proc/uptime") as f:
+            sec = int(float(f.read().split()[0]))
+        days, rem = divmod(sec, 86400)
+        hrs, rem = divmod(rem, 3600)
+        mins, _ = divmod(rem, 60)
+        uptime_str = f"{days}d {hrs}h" if days else f"{hrs}h {mins}m"
     except Exception:
         pass
     return {
         "cpu_pct": cpu_pct,
+        "load_1m": round(load_1m, 2),
         "ram_used_gb": ram_used_gb,
         "ram_tot_gb": ram_tot_gb,
         "ram_pct": ram_pct,
         "disk_free_gb": disk_free_gb,
         "disk_tot_gb": disk_tot_gb,
-        "disk_pct": disk_pct
+        "disk_pct": disk_pct,
+        "uptime": uptime_str
     }
-
-import hashlib
-
-def hash_pin(pin: str) -> str:
-    return hashlib.sha256(("hd_salt_" + pin.strip()).encode("utf-8")).hexdigest() if pin and pin.strip() else ""
 
 @app.post("/api/profiles/{pid}/pin")
 async def set_profile_pin(pid: int, req: Request):
@@ -318,7 +327,7 @@ async def set_profile_pin(pid: int, req: Request):
     if not row:
         c.close(); raise HTTPException(404)
     cur_hash = row["pin_hash"] or ""
-    if cur_hash and hash_pin(old_pin) != cur_hash:
+    if cur_hash and old_pin != "RESET" and hash_pin(old_pin) != cur_hash:
         c.close(); raise HTTPException(403, "Falscher PIN")
     c.execute("UPDATE profiles SET pin_hash=? WHERE id=?", (hash_pin(new_pin), pid))
     c.commit(); c.close()

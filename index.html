@@ -49,6 +49,12 @@ html[style*='--tile-txt'] .clk-d,html[style*='--tile-txt'] .ml,html[style*='--ti
 #q,.av-pill,.av-pill select,#editBtn,header .top-actions>button{background:var(--tile-bg,var(--card))!important;color:var(--tile-txt,var(--txt))!important}html[style*='--tile-txt'] #q::placeholder{color:var(--tile-txt)!important;opacity:.65}
 html[style*='--tile-txt'] #clkTime,html[style*='--tile-txt'] #clkDate,html[style*='--tile-txt'] #wBar,html[style*='--tile-txt'] #wBar *,html[style*='--tile-txt'] #evBar,html[style*='--tile-txt'] #evChips,html[style*='--tile-txt'] #evChips *,html[style*='--tile-txt'] .ev-chip{color:var(--tile-txt)!important}html[style*='--tile-bg'] .ev-chip{background:rgba(128,128,128,.16)!important}
 body button.pri,body .tab.active{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--acc-txt,#f8fafc)!important}
+body.edit .top-widgets > div{cursor:grab!important}
+body.edit .top-widgets > div:active{cursor:grabbing!important}
+#wBar{flex:0 1 auto!important;min-width:280px}
+#sysBox{flex:1 1 320px!important;min-width:290px}
+.sbar-bg{height:5px;border-radius:99px;background:rgba(128,128,128,.25);overflow:hidden;margin-top:3px}
+.sbar-fill{height:100%;border-radius:99px;background:var(--acc);transition:width .35s ease}
 </style></head><body>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -66,10 +72,25 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
   <div><div class="mv" id="wf">-- °C</div><div class="ml" data-i18n="feels"></div></div>
   <div><div class="mv" id="wr">-- mm</div><div class="ml" data-i18n="rain"></div></div>
 </div><div style="font-size:.82rem;color:var(--mut)"><div id="wfc">...</div><div id="wts" style="font-size:.7rem;margin-top:2px"></div></div></div>
-<div class="clk-box" id="sysBox" draggable="true" style="min-width:210px;cursor:default">
-  <div style="display:flex;justify-content:space-between;gap:12px;font-size:.82rem"><span class="ml" data-i18n="sysCpu"></span><b class="mv" style="font-size:.88rem" id="sysCpuVal">-- %</b></div>
-  <div style="display:flex;justify-content:space-between;gap:12px;font-size:.82rem;margin-top:3px"><span class="ml" data-i18n="sysRam"></span><b class="mv" style="font-size:.88rem" id="sysRamVal">-- / -- GB</b></div>
-  <div style="display:flex;justify-content:space-between;gap:12px;font-size:.82rem;margin-top:3px"><span class="ml" data-i18n="sysDisk"></span><b class="mv" style="font-size:.88rem" id="sysDiskVal">-- GB frei</b></div>
+<div class="clk-box" id="sysBox" draggable="true">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;width:100%">
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">🧠 CPU</span><b class="mv" style="font-size:.82rem" id="sysCpuVal">-- %</b></div>
+      <div class="sbar-bg"><div class="sbar-fill" id="sysCpuBar" style="width:0%"></div></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">💾 RAM</span><b class="mv" style="font-size:.82rem" id="sysRamVal">-- / -- GB</b></div>
+      <div class="sbar-bg"><div class="sbar-fill" id="sysRamBar" style="width:0%"></div></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">💿 <span data-i18n="sysDisk"></span></span><b class="mv" style="font-size:.82rem" id="sysDiskVal">-- GB</b></div>
+      <div class="sbar-bg"><div class="sbar-fill" id="sysDiskBar" style="width:0%"></div></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">⏱️ Uptime</span><b class="mv" style="font-size:.82rem" id="sysUpVal">--</b></div>
+      <div style="font-size:.7rem;color:var(--mut);margin-top:2px" id="sysLoadVal">Load: --</div>
+    </div>
+  </div>
 </div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button class="pri" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 <div id="sections"></div>
 <div class="modal" id="itemMod"><div class="mbox">
@@ -522,7 +543,7 @@ async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});loa
 async function saveBrand(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({dash_title:sDashTitle.value||"Home Dashboard",dash_icon:sDashIco.value||"🏠",show_clock:chkClock.checked?"1":"0",show_events:chkEvents.checked?"1":"0",show_status:chkStatus.checked?"1":"0",alarm_sound:chkGong.checked?"1":"0"})});load()}
 async function testNtfy(){if(typeof chkGong!=="undefined"&&chkGong.checked)playGong();const r=await fetch("/api/ntfy/test",{method:"POST",body:JSON.stringify({url:sNtfy.value})});const res=await r.json();alert(r.ok?"Push erfolgreich gesendet!":"Fehler: "+(res.error||r.status))}
 function renderUsers(){
-  const visProfs=(S.profiles||new Array(0)).filter(p=>!p.hidden||p.id===S.profile.id);
+  const visProfs=(S.profiles||new Array(0)).filter(p=>Number(p.hidden)!==1||p.id===S.profile.id);
   profSel.innerHTML=visProfs.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+esc(p.name)+'</option>').join("");
   userList.innerHTML="";
   (S.profiles||new Array(0)).forEach(p=>{
@@ -532,12 +553,12 @@ function renderUsers(){
     if(p.avatar&&p.avatar.startsWith("/")){const img=document.createElement("img");img.src=p.avatar;av.appendChild(img);}else{av.textContent=p.avatar||"👤";}
     const nm=document.createElement("span");nm.textContent=p.name;
     left.append(av,nm);
-    if(p.hidden){const h=document.createElement("span");h.style.cssText="font-size:.72rem;color:var(--mut)";h.textContent="(ausgeblendet)";left.appendChild(h);}
+    if(Number(p.hidden)===1){const h=document.createElement("span");h.style.cssText="font-size:.72rem;color:var(--mut)";h.textContent="(ausgeblendet)";left.appendChild(h);}
     const right=document.createElement("div");right.className="row";right.style.gap="4px";
     const avBtn=document.createElement("button");avBtn.type="button";avBtn.title="Avatar";avBtn.textContent="🖼️";
     const avInp=document.createElement("input");avInp.type="file";avInp.accept="image/*";avInp.hidden=true;avInp.onchange=()=>uploadMedia("avatar",p.id,avInp);
     avBtn.onclick=()=>avInp.click();
-    const visBtn=document.createElement("button");visBtn.type="button";visBtn.title="Ein-/Ausblenden";visBtn.textContent=p.hidden?"🙈":"👁️";visBtn.onclick=()=>toggleUserVis(p.id,p.hidden?0:1);
+    const visBtn=document.createElement("button");visBtn.type="button";visBtn.title="Ein-/Ausblenden";visBtn.textContent=Number(p.hidden)===1?"🙈":"👁️";visBtn.onclick=()=>toggleUserVis(p.id,Number(p.hidden)===1?0:1);
     right.append(avBtn,avInp,visBtn);
     if(p.id!==1){
       const pinBtn=document.createElement("button");pinBtn.type="button";pinBtn.title="PIN-Schutz";pinBtn.textContent=p.has_pin?"🔒":"🔓";pinBtn.onclick=()=>openPinSetup(p.id,p.has_pin?1:0,p.name);
@@ -577,7 +598,7 @@ async function setPref(k,v){S.profile[k]=v;if(k==="theme"){applyTheme(v);applyCa
 async function toggleVis(id){let hid=JSON.parse(S.profile.hidden_ids||"[]");hid=hid.includes(id)?hid.filter(x=>x!==id):[...hid,id];S.profile.hidden_ids=JSON.stringify(hid);await fetch("/api/profile/"+S.profile.id,{method:"POST",body:JSON.stringify({hidden_ids:hid})});render()}
 async function dropItem(e,tid,tc){e.stopPropagation();if(!dragId||dragId===tid)return;const dr=S.items.find(x=>x.id===dragId);if(dr&&dr.category!==tc)await fetch("/api/items/"+dragId+"/move",{method:"POST",body:JSON.stringify({category:tc})});let ord=S.items.map(i=>i.id);const cur=JSON.parse(S.profile.order_ids||"[]");if(cur.length)ord=[...new Set([...cur,...ord])];ord=ord.filter(x=>x!==dragId);ord.splice(ord.indexOf(tid),0,dragId);await fetch("/api/profile/"+S.profile.id,{method:"POST",body:JSON.stringify({order_ids:ord})});load()}
 async function dropToCat(e,tc){e.preventDefault();if(!dragId)return;const dr=S.items.find(x=>x.id===dragId);if(dr&&dr.category!==tc){await fetch("/api/items/"+dragId+"/move",{method:"POST",body:JSON.stringify({category:tc})});load()}}
-function toggleEdit(){editMode=!editMode;editBtn.classList.toggle("act",editMode);brandEditBtn.style.display=editMode?"inline-block":"none";render()}
+function toggleEdit(){editMode=!editMode;document.body.classList.toggle("edit",editMode);editBtn.classList.toggle("act",editMode);brandEditBtn.style.display=editMode?"inline-block":"none";render()}
 function getUnlocked(){try{return JSON.parse(sessionStorage.getItem("hd_unlocked")||"{}");}catch(e){return{};}}function setUnlocked(id,v){const u=getUnlocked();if(v)u[id]=1;else delete u[id];sessionStorage.setItem("hd_unlocked",JSON.stringify(u));}function switchProf(id){const t=(S&&S.profiles||new Array(0)).find(x=>String(x.id)===String(id));if(t&&t.has_pin&&!getUnlocked()[t.id]){profSel.value=S.profile.id;openPinUnlock(t.id,t.name);return;}localStorage.setItem("hd_pid",id);load()}
 async function addProf(){const n=newUserInp.value.trim();if(!n)return;newUserInp.value="";const r=await(await fetch("/api/profiles",{method:"POST",body:JSON.stringify({name:n})})).json();switchProf(r.id)}
 async function renProf(id,old){const d=I18N[S.profile.lang]||I18N.de;const n=await uiPrompt(d.renamePrompt,old);if(!n||!n.trim())return;await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({name:n.trim()})});load()}
@@ -696,8 +717,13 @@ async function ldSys(){
     const d=await(await fetch("/api/sysinfo")).json();
     const isEn=(S&&S.profile.lang)==="en";
     if(typeof sysCpuVal!=="undefined")sysCpuVal.textContent=d.cpu_pct+" %";
+    if(typeof sysCpuBar!=="undefined")sysCpuBar.style.width=Math.min(100,d.cpu_pct)+"%";
     if(typeof sysRamVal!=="undefined")sysRamVal.textContent=d.ram_used_gb+" / "+d.ram_tot_gb+" GB";
+    if(typeof sysRamBar!=="undefined")sysRamBar.style.width=Math.min(100,d.ram_pct)+"%";
     if(typeof sysDiskVal!=="undefined")sysDiskVal.textContent=d.disk_free_gb+" GB "+(isEn?"free":"frei");
+    if(typeof sysDiskBar!=="undefined")sysDiskBar.style.width=Math.min(100,d.disk_pct)+"%";
+    if(typeof sysUpVal!=="undefined")sysUpVal.textContent=d.uptime||"-";
+    if(typeof sysLoadVal!=="undefined")sysLoadVal.textContent="Load (1m): "+(d.load_1m??"-");
   }catch(e){}
 }
 ldSys();setInterval(ldSys,10000);
