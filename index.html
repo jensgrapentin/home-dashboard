@@ -137,7 +137,6 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
     <select id="sPreset" onchange="applySPreset(this.value)"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select>
     <input id="sSearch">
     <div class="row" style="justify-content:space-between;margin-top:4px"><button type="button" onclick="scanDocker()" data-i18n="scanBtn"></button><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div>
-    <div class="ulist" id="scanList" style="display:none"></div>
     <div class="row"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
   </div>
 </div></div>
@@ -256,17 +255,18 @@ function applySPreset(v){const p=String.fromCharCode(104,116,116,112,115,58,47,4
 function applyWPreset(v){const p=String.fromCharCode(104,116,116,112,115,58,47,47);const m={sdr:"http://"+getHost()+":8074/api?range=1h",openmeteo:p+String.fromCharCode(97,112,105,46,111,112,101,110,45,109,101,116,101,111,46,99,111,109,47,118,49,47,102,111,114,101,99,97,115,116,63)+String.fromCharCode(108,97,116,105,116,117,100,101,61,123,108,97,116,125,38,108,111,110,103,105,116,117,100,101,61,123,108,111,110,125,38,99,117,114,114,101,110,116,61,116,101,109,112,101,114,97,116,117,114,101,95,50,109,44,114,101,108,97,116,105,118,101,95,104,117,109,105,100,105,116,121,95,50,109,44,97,112,112,97,114,101,110,116,95,116,101,109,112,101,114,97,116,117,114,101,44,112,114,101,99,105,112,105,116,97,116,105,111,110,44,119,105,110,100,95,115,112,101,101,100,95,49,48,109),wttr:p+String.fromCharCode(119,116,116,114,46,105,110,47,123,99,105,116,121,125,63,102,111,114,109,97,116,61,106,49),off:""};if(v in m)sWeather.value=m[v]}
 async function autoSetupApps(){const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;if(!(await uiConfirm(d.confirmAuto)))return;await fetch("/api/docker/auto-setup",{method:"POST",body:JSON.stringify({reset:true})});await load();scanDocker();}
 async function scanDocker(){
-  const r=await(await fetch("/api/docker/scan")).json();scanList.style.display="flex";
-  if(r.error){scanList.innerHTML='<div style="color:#ef4444">'+r.error+'</div>';return}
-  const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;scanList.innerHTML='<div class="row" style="justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--brd)"><span style="font-size:.8rem;color:var(--mut)">'+r.apps.length+' Apps</span><button type="button" style="padding:4px 9px;font-size:.8rem" onclick="autoSetupApps()">'+d.autoBtn+'</button></div>'+r.apps.map(a=>'<div class="urow"><span>🐳 <b>'+a.name+'</b> <span style="color:var(--mut);font-size:.78rem">('+a.url+')</span></span>'+(a.exists?'<span style="color:var(--mut)">✓</span>':'<button type="button" onclick="impApp(\''+a.name+'\',\''+a.slug+'\',\''+a.url+'\',\''+a.category+'\',this)">+ Import</button>')+'</div>').join("");
+  const r=await(await fetch("/api/docker/scan")).json();
+  if(r.error){scanList.innerHTML='<div style="color:#ef4444">'+r.error+'</div>';}
+  else{scanList.innerHTML=r.apps.map(a=>'<div class="urow" style="padding:5px 2px;border-bottom:1px solid var(--brd)"><span>🐳 <b>'+a.name+'</b> <span style="color:var(--mut);font-size:.78rem">('+a.url+')</span></span>'+(a.exists?'<span style="color:#10b981;font-weight:600">✓</span>':'<button type="button" onclick="impApp(\''+a.name+'\',\''+a.slug+'\',\''+a.url+'\',\''+a.category+'\',this)">+ Import</button>')+'</div>').join("");}
+  scanMod.classList.add("open");
 }
 async function impApp(name,slug,url,cat,btn){
   await ensureIcons();
   const ic=ALL_ICONS.includes(slug)?"icon:"+slug:"🐳";
   await fetch("/api/items",{method:"POST",body:JSON.stringify({kind:"app",category:cat||"System",icon:ic,name:name,sub:"Docker App",url:url,profile_id:0})});
-  btn.outerHTML='<span>✓</span>';load();
+  btn.outerHTML='<span style="color:#10b981;font-weight:600">✓</span>';load();
 }
-function openSet(){sWeather.value=S.settings.weather_url||"";sSearch.value=S.settings.search_url||"";sNtfy.value=S.settings.ntfy_url||"";sLanIp.value=S.settings.lan_ip||"";sLocName.value=S.settings.location_name||"Berlin";sLat.value=S.settings.lat||"52.52";sLon.value=S.settings.lon||"13.41";wPreset.value="custom";sPreset.value="custom";scanList.style.display="none";locResults.style.display="none";avPicker.style.display="none";updMap();setMod.classList.add("open")}
+function openSet(){sWeather.value=S.settings.weather_url||"";sSearch.value=S.settings.search_url||"";sNtfy.value=S.settings.ntfy_url||"";sLanIp.value=S.settings.lan_ip||"";sLocName.value=S.settings.location_name||"Berlin";sLat.value=S.settings.lat||"52.52";sLon.value=S.settings.lon||"13.41";wPreset.value="custom";sPreset.value="custom";locResults.style.display="none";avPicker.style.display="none";updMap();setMod.classList.add("open")}
 async function saveSet(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({weather_url:sWeather.value,search_url:sSearch.value,ntfy_url:sNtfy.value,lan_ip:sLanIp.value.trim(),location_name:sLocName.value,lat:sLat.value,lon:sLon.value})});await load();scanDocker();ldW()}
 async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
 document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
@@ -323,5 +323,10 @@ load().then(ldW);setInterval(ldW,15000);
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
   <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
   <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
+</div></div>
+<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
+  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
+  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
 </body></html>
