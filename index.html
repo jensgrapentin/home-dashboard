@@ -119,7 +119,7 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
   <input id="dlgInp" onkeydown="if(event.key==='Enter')closeDlg(dlgInp.value)">
   <div class="row"><button onclick="closeDlg(null)" data-i18n="cancel"></button><button class="pri" onclick="closeDlg(dlgMode==='confirm'?true:dlgInp.value)">OK</button></div>
 </div></div>
-<div class="modal" id="bmMod" style="z-index:80"><div class="mbox" style="width:740px;min-height:440px">
+<div class="modal" id="bmMod" style="z-index:120"><div class="mbox" style="width:740px;min-height:440px">
   <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="bmPrevTitle"></h3><button onclick="closeMod('bmMod')">✕</button></div>
   <div class="ulist" id="bmPrevList" style="max-height:none;flex:1"></div>
   <div class="row" style="justify-content:space-between">
@@ -260,7 +260,7 @@ async function doBmImport(inp){
     if(b.exists){const m=document.createElement("span");m.style.cssText="color:var(--mut);font-size:.75rem";m.textContent="✓";row.append(m);}
     bmPrevList.append(row);
   });
-  bmMod.classList.add("open");
+  document.getElementById("bmMod").classList.add("open");
 }
 async function confirmBmImport(){
   const sel=new Array(0);
