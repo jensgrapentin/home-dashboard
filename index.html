@@ -523,7 +523,7 @@ function setAccColor(hex,customTxt){
 function applyTheme(t){if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if(S&&S.profile.theme==="auto")applyTheme("auto")});
 function applyCardColors(bg,tx){const r=document.documentElement.style;if(bg){r.setProperty("--tile-bg",bg);r.setProperty("--tile-hov",bg);}else{r.removeProperty("--tile-bg");r.removeProperty("--tile-hov");}if(tx)r.setProperty("--tile-txt",tx);else r.removeProperty("--tile-txt")}
-async function resetCardColors(){
+async function resetCardColors(){localStorage.removeItem("hd_auto_themes");if(typeof updAutoThemeBox==="function")updAutoThemeBox();if(typeof themeSel!=="undefined"&&themeSel.value==="auto")applyTheme("auto");
   setAccColor("","");
   document.documentElement.style.removeProperty("--tile-bg");
   document.documentElement.style.removeProperty("--tile-txt");
