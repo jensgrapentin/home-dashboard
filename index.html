@@ -109,7 +109,7 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkClock"> <span data-i18n="showClk"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkEvents"> <span data-i18n="showEvs"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkStatus"> <span data-i18n="showSt"></span></label>
-      <div class="row" style="justify-content:space-between"><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkGong"> <span data-i18n="showGong"></span></label><button type="button" onclick="playChime()" style="padding:3px 8px;font-size:.78rem">🔔 Test</button></div>
+      <div class="row" style="justify-content:space-between"><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkGong"> <span data-i18n="showGong"></span></label><button type="button" onclick="playGong()" style="padding:3px 8px;font-size:.78rem">🔔 Test</button></div>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkSearch"> <span data-i18n="showSearch"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkWeather"> <span data-i18n="showWeather"></span></label>
     </div></div>
@@ -488,9 +488,20 @@ function showHist(){
 function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
 document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
 function playGong(){
-  if(S&&S.settings.alarm_sound==="0")return;
-  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
-}
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx();
+    if(ctx.state==="suspended")ctx.resume();
+    [659.25,880].forEach((f,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type="sine";o.frequency.setValueAtTime(f,ctx.currentTime+i*0.18);
+      g.gain.setValueAtTime(0.001,ctx.currentTime+i*0.18);
+      g.gain.exponentialRampToValueAtTime(0.28,ctx.currentTime+i*0.18+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+i*0.18+0.75);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(ctx.currentTime+i*0.18);o.stop(ctx.currentTime+i*0.18+0.8);
+    });
+  }catch(e){}
+}}
 setInterval(async()=>{
   if(!S)return;
   const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
