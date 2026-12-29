@@ -371,69 +371,6 @@ function applyTopWidgetOrder(){
   });
 }
 function initTopWidgetDnd(){applyTopWidgetOrder();}
-function openPinSetup(id,hasPin,name){
-  _pinMode="set";_pinTargetId=id;_pinHasCur=!!hasPin;
-  pinModTitle.textContent="🔒 PIN: "+name;
-  pinOldRow.style.display=hasPin?"block":"none";
-  pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
-  pinNewInp.placeholder=hasPin?"Neuer PIN (leer = PIN löschen)...":"Neuen PIN festlegen...";
-  pinMod.classList.add("open");
-  setTimeout(()=>(hasPin?pinOldInp:pinNewInp).focus(),40);
-}
-function openPinUnlock(id,name){
-  _pinMode="unlock";_pinTargetId=id;_pinHasCur=true;
-  pinModTitle.textContent="🔒 "+name;
-  pinOldRow.style.display="none";pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
-  pinNewInp.placeholder="PIN eingeben...";
-  pinMod.classList.add("open");
-  setTimeout(()=>pinNewInp.focus(),40);
-}
-async function submitPinMod(){
-  pinErr.style.display="none";
-  if(_pinMode==="unlock"){
-    const r=await fetch("/api/profiles/"+_pinTargetId+"/unlock",{method:"POST",body:JSON.stringify({pin:pinNewInp.value})});
-    if(!r.ok){pinErr.textContent="Falscher PIN!";pinErr.style.display="block";return;}
-    window._unlockedProfs[_pinTargetId]=true;
-    closeMod("pinMod");
-    switchProf(_pinTargetId);
-  }else{
-    const r=await fetch("/api/profiles/"+_pinTargetId+"/pin",{method:"POST",body:JSON.stringify({old_pin:pinOldInp.value,new_pin:pinNewInp.value})});
-    if(!r.ok){pinErr.textContent="Aktueller PIN stimmt nicht!";pinErr.style.display="block";return;}
-    if(!pinNewInp.value)delete window._unlockedProfs[_pinTargetId];
-    else window._unlockedProfs[_pinTargetId]=true;
-    closeMod("pinMod");load();
-  }
-}
-function formatCombo(e){
-  if(["Control","Shift","Alt","Meta"].includes(e.key))return "";
-  const parts=new Array(0);
-  if(e.ctrlKey)parts.push("Ctrl");
-  if(e.altKey)parts.push("Alt");
-  if(e.shiftKey&&e.key.length>1)parts.push("Shift");
-  if(e.metaKey)parts.push("Meta");
-  const k=e.key===" "?"Space":(e.key.length===1?e.key.toLowerCase():e.key);
-  parts.push(k);
-  return parts.join("+");
-}
-function recordCombo(e,inp){
-  e.preventDefault();e.stopPropagation();
-  if(e.key==="Backspace"||e.key==="Delete"){inp.value="";return;}
-  const c=formatCombo(e);
-  if(c)inp.value=c;
-}
-function getShortcuts(){
-  try{return Object.assign({search:"/",edit:"e",event:"n"},JSON.parse(localStorage.getItem("hd_shortcuts")||"{}"));}catch(e){return{search:"/",edit:"e",event:"n"};}
-}
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){document.querySelectorAll(".modal.open").forEach(m=>m.classList.remove("open"));return;}
-  const inField=["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
-  if(inField&&!e.ctrlKey&&!e.altKey&&!e.metaKey)return;
-  const sc=getShortcuts(),c=formatCombo(e);
-  if(!c)return;
-  if(sc.search&&c.toLowerCase()===sc.search.toLowerCase()){e.preventDefault();q.focus();q.select();}
-  else if(sc.edit&&c.toLowerCase()===sc.edit.toLowerCase()){e.preventDefault();toggleEdit();}
-  else if(sc.event&&c.toLowerCase()===sc.event.toLowerCase()){e.preventDefault();openEvMod();}
-});
 
 function initTopWidgetDnd(){
   const bar=document.querySelector(".top-widgets");
