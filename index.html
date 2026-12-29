@@ -74,119 +74,42 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
   <select id="mScope"><option value="0" data-i18n="scopeAll"></option><option value="1" data-i18n="scopeMe"></option></select>
   <div class="row"><button onclick="closeMod('itemMod')" data-i18n="cancel"></button><button class="pri" onclick="saveItem()" data-i18n="save"></button></div>
 </div></div>
-<div class="modal" id="setMod"><div class="mbox">
+<div class="modal" id="setMod"><div class="mbox" style="width:600px;min-height:420px">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="settings"></h3><button onclick="closeMod('setMod')">✕</button></div>
   <div class="tabs">
     <div class="tab active" onclick="showTab('tApp',this)" data-i18n="tabLook"></div>
+    <div class="tab" onclick="showTab('tWid',this)" data-i18n="tabWidgets"></div>
     <div class="tab" onclick="showTab('tWea',this)" data-i18n="tabWeather"></div>
     <div class="tab" onclick="showTab('tUsr',this)" data-i18n="tabUsers"></div>
-    <div class="tab" onclick="showTab('tSys',this)" data-i18n="tabSys"></div>
+    <div class="tab" onclick="showTab('tSys',this)" data-i18n="tabAppsSys"></div>
   </div>
   <div class="tpane active" id="tApp">
-    
-    <div class="row" style="justify-content:space-between">
-      <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="chkClock" checked> <span data-i18n="showClk"></span></label>
-      <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="chkEvents" checked> <span data-i18n="showEvs"></span></label>
-      <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="chkStatus" checked> <span data-i18n="showSt"></span></label>
-      <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="chkGong" checked> <span data-i18n="showGong"></span></label>
-      <button type="button" onclick="saveBrand()" data-i18n="save"></button>
-    </div>
-    <div class="lbl" data-i18n="lblTheme"></div>
-    <select id="themeSel" onchange="setPref('theme',this.value)">
-      <option value="auto" data-i18n="tAuto"></option><option value="dark" data-i18n="tDark"></option><option value="light" data-i18n="tLight"></option>
-      <option value="nord" data-i18n="tNord"></option><option value="forest" data-i18n="tForest"></option><option value="ocean" data-i18n="tOcean"></option>
-      <option value="sunset" data-i18n="tSunset"></option><option value="cyber" data-i18n="tCyber"></option><option value="dracula" data-i18n="tDracula"></option>
-      <option value="catppuccin" data-i18n="tCat"></option><option value="amber" data-i18n="tAmber"></option><option value="paper" data-i18n="tPaper"></option><option value="oled" data-i18n="tOled"></option>
-    </select>
-    <div class="lbl" data-i18n="lblSize"></div>
-    <select id="sizeSel" onchange="setPref('tile_size',this.value)"><option value="sm" data-i18n="sSm"></option><option value="md" data-i18n="sMd"></option><option value="lg" data-i18n="sLg"></option></select>
-    <div class="lbl" data-i18n="lblLang"></div>
-    <select id="langSel" onchange="setPref('lang',this.value)"><option value="de">Deutsch</option><option value="en">English</option></select>
-    <div class="lbl" data-i18n="lblBg"></div>
-    <div class="row" style="justify-content:space-between">
-      <label><button type="button" onclick="bgFile.click()" data-i18n="bgUpload"></button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadMedia('bg',S.profile.id,this)"></label>
-      <select id="bgPreset" onchange="setBgPreset(this.value)" style="flex:1"><option value="keep" data-i18n="bgKeep"></option><option value="none" data-i18n="bgNone"></option><option value="grad1" data-i18n="bgGrad1"></option><option value="grad2" data-i18n="bgGrad2"></option><option value="grad3" data-i18n="bgGrad3"></option></select>
-    </div>
-    <div class="row" id="bgDimRow" style="justify-content:space-between;display:none"><span class="lbl" data-i18n="lblBgDim"></span><input type="range" id="bgDim" min="0.2" max="0.95" step="0.05" style="flex:1" oninput="setPref('bg_dim',this.value)"></div>
-    <div class="lbl" data-i18n="lblCardColors"></div>
-    <div class="row" style="justify-content:space-between">
-      <label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardBg"></span><input type="color" id="cBgPick" value="#1e293b" style="padding:2px;width:44px;height:32px" onchange="setPref('card_bg',this.value)"></label>
-      <label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardTxt"></span><input type="color" id="cTxtPick" value="#f1f5f9" style="padding:2px;width:44px;height:32px" onchange="setPref('card_txt',this.value)"></label>
-      <button type="button" onclick="resetCardColors()" data-i18n="btnResetCol"></button>
-    </div>
+    <div class="sbox"><div class="g3">
+      <div><div class="lbl" data-i18n="lblTheme" style="margin-bottom:4px"></div><select id="themeSel" style="width:100%" onchange="setPref('theme',this.value)"><option value="auto" data-i18n="tAuto"></option><option value="dark" data-i18n="tDark"></option><option value="light" data-i18n="tLight"></option><option value="nord" data-i18n="tNord"></option><option value="forest" data-i18n="tForest"></option><option value="ocean" data-i18n="tOcean"></option><option value="sunset" data-i18n="tSunset"></option><option value="cyber" data-i18n="tCyber"></option><option value="dracula" data-i18n="tDracula"></option><option value="catppuccin" data-i18n="tCat"></option><option value="amber" data-i18n="tAmber"></option><option value="paper" data-i18n="tPaper"></option><option value="oled" data-i18n="tOled"></option></select></div>
+      <div><div class="lbl" data-i18n="lblSize" style="margin-bottom:4px"></div><select id="sizeSel" style="width:100%" onchange="setPref('tile_size',this.value)"><option value="sm" data-i18n="sSm"></option><option value="md" data-i18n="sMd"></option><option value="lg" data-i18n="sLg"></option></select></div>
+      <div><div class="lbl" data-i18n="lblLang" style="margin-bottom:4px"></div><select id="langSel" style="width:100%" onchange="setPref('lang',this.value)"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+    </div></div>
+    <div class="sbox"><div class="lbl" data-i18n="lblBg"></div><div class="row" style="justify-content:space-between"><label><button type="button" onclick="bgFile.click()" data-i18n="bgUpload"></button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadMedia('bg',S.profile.id,this)"></label><select id="bgPreset" onchange="setBgPreset(this.value)" style="flex:1"><option value="keep" data-i18n="bgKeep"></option><option value="none" data-i18n="bgNone"></option><option value="grad1" data-i18n="bgGrad1"></option><option value="grad2" data-i18n="bgGrad2"></option><option value="grad3" data-i18n="bgGrad3"></option></select></div><div class="row" id="bgDimRow" style="justify-content:space-between;display:none"><span class="lbl" data-i18n="lblBgDim"></span><input type="range" id="bgDim" min="0.2" max="0.95" step="0.05" style="flex:1" oninput="setPref('bg_dim',this.value)"></div></div>
+    <div class="sbox"><div class="lbl" data-i18n="lblCardColors"></div><div class="row" style="justify-content:space-between"><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardBg"></span><input type="color" id="cBgPick" value="#1e293b" style="padding:2px;width:44px;height:30px" onchange="setPref('card_bg',this.value)"></label><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardTxt"></span><input type="color" id="cTxtPick" value="#f1f5f9" style="padding:2px;width:44px;height:30px" onchange="setPref('card_txt',this.value)"></label><button type="button" onclick="resetCardColors()" data-i18n="btnResetCol"></button></div></div>
   </div>
   <div class="tpane" id="tWid">
-    <div class="sbox">
-      <div class="g2">
-        <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkClock" checked> <span data-i18n="showClk"></span></label>
-        <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkEvents" checked> <span data-i18n="showEvs"></span></label>
-        <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkStatus" checked> <span data-i18n="showSt"></span></label>
-        <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkGong" checked> <span data-i18n="showGong"></span></label>
-      </div>
-    </div>
-
-    <div class="sbox">
-      <div class="lbl" data-i18n="searchUrl"></div>
-      <div class="row">
-        <select id="sPreset" onchange="applySPreset(this.value)" style="width:185px"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select>
-        <input id="sSearch" style="flex:1">
-      </div>
-    </div>
-
-    <div class="sbox">
-      <div class="lbl">ntfy.sh Push-URL (Alarme & Termine)</div>
-      <div class="row"><input id="sNtfy" style="flex:1" placeholder="ntfy.sh/dein-geheimer-topic"><button type="button" onclick="testNtfy()">🔔 Test</button></div>
-    </div>
-
+    <div class="sbox"><div class="g2"><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkClock" checked> <span data-i18n="showClk"></span></label><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkEvents" checked> <span data-i18n="showEvs"></span></label><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkStatus" checked> <span data-i18n="showSt"></span></label><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem"><input type="checkbox" id="chkGong" checked> <span data-i18n="showGong"></span></label></div></div>
+    <div class="sbox"><div class="lbl" data-i18n="searchUrl"></div><div class="row"><select id="sPreset" onchange="applySPreset(this.value)" style="width:185px"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select><input id="sSearch" style="flex:1"></div></div>
+    <div class="sbox"><div class="lbl">ntfy.sh Push-URL (Alarme & Termine)</div><div class="row"><input id="sNtfy" style="flex:1" placeholder="ntfy.sh/dein-geheimer-topic"><button type="button" onclick="testNtfy()">🔔 Test</button></div></div>
     <div class="row" style="margin-top:auto"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
   </div>
-
   <div class="tpane" id="tWea" style="flex:1">
-    <div class="lbl" data-i18n="lblLoc"></div>
     <div class="row"><input id="locQuery" data-ph="phLoc" onkeydown="if(event.key==='Enter'){event.preventDefault();searchLoc()}" style="flex:1"><button type="button" onclick="searchLoc()">🔍</button><button type="button" onclick="gpsLoc()" title="GPS">📍</button></div>
     <div class="ulist" id="locResults" style="display:none"></div>
-    <div class="row"><input id="sLocName" style="flex:1" placeholder="Ort"><input id="sLat" style="width:95px" onchange="updMap()" placeholder="Lat"><input id="sLon" style="width:95px" onchange="updMap()" placeholder="Lon"></div>
+    <div class="row"><input id="sLocName" style="flex:1" placeholder="Ort"><input id="sLat" style="width:90px" onchange="updMap()" placeholder="Lat"><input id="sLon" style="width:90px" onchange="updMap()" placeholder="Lon"></div>
     <div class="mapbox"><iframe id="osmFrame"></iframe></div>
-    <div class="lbl" data-i18n="weatherCfg"></div>
-    <select id="wPreset" onchange="applyWPreset(this.value)"><option value="custom" data-i18n="wpCustom"></option><option value="sdr" data-i18n="wpSdr"></option><option value="openmeteo">Open-Meteo (DWD / Global)</option><option value="wttr">wttr.in</option><option value="off" data-i18n="wpOff"></option></select>
-    <input id="sWeather" data-ph="phWApi">
-    <div class="row"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
+    <div class="row"><select id="wPreset" onchange="applyWPreset(this.value)" style="width:190px"><option value="custom" data-i18n="wpCustom"></option><option value="sdr" data-i18n="wpSdr"></option><option value="openmeteo">Open-Meteo</option><option value="wttr">wttr.in</option><option value="off" data-i18n="wpOff"></option></select><input id="sWeather" style="flex:1" data-ph="phWApi"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
   </div>
-  <div class="tpane" id="tUsr">
-    <div class="ulist" id="userList"></div><div class="icogrid" id="avPicker" style="display:none;max-height:110px"></div>
-    <div class="row"><input id="newUserInp" data-ph="phUser" style="flex:1"><button class="pri" onclick="addProf()" data-i18n="addUser"></button></div>
-  </div>
-  <div class="tpane" id="tUsr">
-    <div class="sbox" style="flex:1">
-      <div class="ulist" id="userList" style="max-height:210px"></div>
-      <div class="icogrid" id="avPicker" style="display:none;max-height:110px"></div>
-      <div class="row" style="margin-top:auto"><input id="newUserInp" data-ph="phUser" style="flex:1"><button class="pri" onclick="addProf()" data-i18n="addUser"></button></div>
-    </div>
-  </div>
-
+  <div class="tpane" id="tUsr"><div class="sbox" style="flex:1"><div class="ulist" id="userList" style="max-height:210px"></div><div class="icogrid" id="avPicker" style="display:none;max-height:110px"></div><div class="row" style="margin-top:auto"><input id="newUserInp" data-ph="phUser" style="flex:1"><button class="pri" onclick="addProf()" data-i18n="addUser"></button></div></div></div>
   <div class="tpane" id="tSys">
-    <div class="sbox">
-      <div class="lbl" data-i18n="lblDockerBox"></div>
-      <div class="row" style="justify-content:space-between">
-        <span style="font-size:.83rem;color:var(--mut)" data-i18n="descDockerBox"></span>
-        <button class="pri" type="button" onclick="scanDocker()" data-i18n="scanBtn"></button>
-      </div>
-    </div>
-
-    <div class="sbox">
-      <div class="lbl" data-i18n="lblBackupBox"></div>
-      <div class="row" style="justify-content:space-between">
-        <span style="font-size:.83rem;color:var(--mut)" data-i18n="descBackupBox"></span>
-        <div class="row"><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div>
-      </div>
-    </div>
-
-    <div class="sbox">
-      <div class="g2" style="align-items:end">
-        <div><div class="lbl" style="margin-bottom:4px">Server LAN-IP (Reverse-Proxy)</div><input id="sLanIp" style="width:100%" placeholder="z.B. 192.168.178.10"></div>
-        <div class="row" style="justify-content:flex-end"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
-      </div>
-    </div>
+    <div class="sbox"><div class="lbl" data-i18n="lblDockerBox"></div><div class="row" style="justify-content:space-between"><span style="font-size:.83rem;color:var(--mut)" data-i18n="descDockerBox"></span><button class="pri" type="button" onclick="scanDocker()" data-i18n="scanBtn"></button></div></div>
+    <div class="sbox"><div class="lbl" data-i18n="lblBackupBox"></div><div class="row" style="justify-content:space-between"><span style="font-size:.83rem;color:var(--mut)" data-i18n="descBackupBox"></span><div class="row"><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div></div></div>
+    <div class="sbox"><div class="g2" style="align-items:end"><div><div class="lbl" style="margin-bottom:4px">Server LAN-IP (Reverse-Proxy)</div><input id="sLanIp" style="width:100%" placeholder="z.B. 192.168.178.10"></div><div class="row" style="justify-content:flex-end"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div></div></div>
   </div>
 </div></div>
 
@@ -197,8 +120,8 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
 </div></div>
 <script>
 const I18N={
-  de:{search:"Suche & Filter...",clearHist:"🗑️ Suchverlauf löschen",searchBtn:"Suchen",temp:"Temperatur",hum:"Luftfeuchte",wind:"Wind",feels:"Gefühlt",rain:"Regen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",add:"+ Neu",addCatBtn:"+ Neue Kategorie",newCatPrompt:"Name der neuen Kategorie:",renCatPrompt:"Kategorie umbenennen:",itemTitle:"Eintrag bearbeiten",kindApp:"App / Dienst",kindBm:"Lesezeichen",phCat:"Kategorie",phName:"Name (sucht automatisch Icon)",phIcon:"Icon suchen...",phSub:"Untertitel (optional)",phUrl:"URL oder :Port",scopeAll:"Für alle Profile sichtbar",scopeMe:"Nur für aktuelles Profil",tabLook:"🎨 Darstellung",tabWeather:"🌦️ Wetter & Standort",tabUsers:"👥 Benutzer",tabSys:"🐳 System & Backup",lblBrand:"Dashboard-Name & Symbol (Emoji oder icon:...)",showClk:"Uhr & Datum",showEvs:"Termine & Alarme",showSt:"Statuspunkte",showGong:"Alarm-Gong",filterPh:"Kacheln filtern (Enter öffnet)...",repNone:"Einmalig",repDay:"Täglich",repWeek:"Wöchentlich",repBiweek:"Alle 2 Wochen",repMonth:"Monatlich",repYear:"Jährlich",addEvBtn:"+ Termin / Alarm",evTitle:"Neuer Termin / Alarm",phEvName:"Titel (z.B. Mülltonne rausstellen)...",noEvents:"Keine anstehenden Termine",allEvTitle:"Alle Termine & Wiedervorlagen",delAllEvBtn:"🗑️ Alle löschen",allEvLabel:"📋 Alle",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1 Tag",snooze1w:"+1 Wo.",lblTheme:"Farb-Theme",lblSize:"Kachelgröße",lblLang:"Sprache",lblBg:"Hintergrundbild",bgUpload:"🖼️ Bild hochladen",bgKeep:"Hintergrund wählen...",bgNone:"Kein Bild (Standard-Theme)",bgGrad1:"Verlauf: Polarlicht",bgGrad2:"Verlauf: Abendrot",bgGrad3:"Verlauf: Tiefsee",lblBgDim:"Abdunklung",lblCardColors:"Kachel- & Widget-Farben (optional)",lblCardBg:"Hintergrund",lblCardTxt:"Text",btnResetCol:"↺ Standard",tAuto:"🌓 Auto (System)",tDark:"🌙 Mitternacht (Dunkel)",tLight:"☀️ Tageslicht (Hell)",tNord:"🌌 Nordlicht (Aurora)",tForest:"🌲 Smaragd-Wald",tOcean:"🌊 Tiefsee-Ozean",tSunset:"🌅 Sonnenuntergang",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastell-Nacht",tAmber:"📟 Bernstein-Terminal",tPaper:"📜 Warmes Pergament",tOled:"🖤 OLED Schwarz",sSm:"Klein",sMd:"Mittel",sLg:"Groß",lblLoc:"Standort (Ortssuche, GPS oder Karte)",phLoc:"Stadt suchen (z.B. Dresden)...",weatherCfg:"Wetter-Datenquelle (klickbares Widget)",wpCustom:"Vorlage wählen...",wpSdr:"Lokales SDR-Wetter-Dashboard (:8074)",wpOff:"Wetter-Widget deaktivieren",phWApi:"Wetter API URL (JSON)",phUser:"Neuer Benutzername...",addUser:"+ Anlegen",searchUrl:"Suchmaschinen-Vorlage & URL",spCustom:"Suchmaschine wählen...",spSearx:"Lokale SearXNG-Instanz (:30053)",scanBtn:"🐳 Docker-Apps scannen",delAppsBtn:"🗑️ Alle Apps löschen",confirmDelApps:"Wirklich alle Apps vom Dashboard löschen? (Lesezeichen bleiben erhalten)",autoBtn:"✨ Apps neu erkennen",confirmAuto:"Alle bestehenden Apps löschen und laufende Docker-Apps automatisch mit Kategorien & Icons neu anlegen?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Letzte Messung:",confirmDel:"Wirklich löschen?",renamePrompt:"Neuer Name:",iconsAvail:"Icons in Datenbank"},
-  en:{search:"Search & Filter...",clearHist:"🗑️ Clear Search History",searchBtn:"Search",temp:"Temperature",hum:"Humidity",wind:"Wind",feels:"Feels like",rain:"Rain",cancel:"Cancel",save:"Save",settings:"Settings",add:"+ Add",addCatBtn:"+ New Category",newCatPrompt:"Name of new category:",renCatPrompt:"Rename category:",itemTitle:"Edit Entry",kindApp:"App / Service",kindBm:"Bookmark",phCat:"Category",phName:"Name (auto-finds icon)",phIcon:"Search icon...",phSub:"Subtitle (optional)",phUrl:"URL or :Port",scopeAll:"Visible for all profiles",scopeMe:"Current profile only",tabLook:"🎨 Appearance",tabWeather:"🌦️ Weather & Location",tabUsers:"👥 Users",tabSys:"🐳 System & Backup",lblBrand:"Dashboard Name & Icon (Emoji or icon:...)",showClk:"Clock & Date",showEvs:"Events & Alarms",showSt:"Status Dots",showGong:"Alarm Chime",filterPh:"Filter tiles (Enter opens)...",repNone:"Once",repDay:"Daily",repWeek:"Weekly",repBiweek:"Biweekly",repMonth:"Monthly",repYear:"Yearly",addEvBtn:"+ Event / Alarm",evTitle:"New Event / Alarm",phEvName:"Title (e.g. Take out trash)...",noEvents:"No upcoming events",allEvTitle:"All Events & Reminders",delAllEvBtn:"🗑️ Delete All",allEvLabel:"📋 All",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1d",snooze1w:"+1w",lblTheme:"Color Theme",lblSize:"Tile Size",lblLang:"Language",lblBg:"Background Image",bgUpload:"🖼️ Upload Image",bgKeep:"Choose background...",bgNone:"No Image (Default Theme)",bgGrad1:"Gradient: Aurora",bgGrad2:"Gradient: Sunset",bgGrad3:"Gradient: Deep Sea",lblBgDim:"Dimming",lblCardColors:"Tile & Widget Colors (optional)",lblCardBg:"Background",lblCardTxt:"Text",btnResetCol:"↺ Default",tAuto:"🌓 Auto (System)",tDark:"🌙 Midnight (Dark)",tLight:"☀️ Daylight (Light)",tNord:"🌌 Aurora (Nord)",tForest:"🌲 Emerald Forest",tOcean:"🌊 Deep Ocean",tSunset:"🌅 Sunset",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastel Night",tAmber:"📟 Amber Terminal",tPaper:"📜 Warm Paper",tOled:"🖤 OLED Black",sSm:"Small",sMd:"Medium",sLg:"Large",lblLoc:"Location (Search, GPS or Map)",phLoc:"Search city (e.g. Dresden)...",weatherCfg:"Weather Data Source (clickable widget)",wpCustom:"Choose preset...",wpSdr:"Local SDR Weather Dashboard (:8074)",wpOff:"Disable Weather Widget",phWApi:"Weather API URL (JSON)",phUser:"New username...",addUser:"+ Add",searchUrl:"Search Engine Preset & URL",spCustom:"Choose search engine...",spSearx:"Local SearXNG Instance (:30053)",scanBtn:"🐳 Scan Docker Apps",delAppsBtn:"🗑️ Delete All Apps",confirmDelApps:"Really delete all apps from the dashboard? (Bookmarks will remain)",autoBtn:"✨ Auto-Setup Apps",confirmAuto:"Reset all existing apps and automatically recreate running Docker apps with categories & icons?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Last reading:",confirmDel:"Really delete?",renamePrompt:"New name:",iconsAvail:"Icons in database"}
+  de:{search:"Suche & Filter...",clearHist:"🗑️ Suchverlauf löschen",searchBtn:"Suchen",temp:"Temperatur",hum:"Luftfeuchte",wind:"Wind",feels:"Gefühlt",rain:"Regen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",add:"+ Neu",addCatBtn:"+ Neue Kategorie",newCatPrompt:"Name der neuen Kategorie:",renCatPrompt:"Kategorie umbenennen:",itemTitle:"Eintrag bearbeiten",kindApp:"App / Dienst",kindBm:"Lesezeichen",phCat:"Kategorie",phName:"Name (sucht automatisch Icon)",phIcon:"Icon suchen...",phSub:"Untertitel (optional)",phUrl:"URL oder :Port",scopeAll:"Für alle Profile sichtbar",scopeMe:"Nur für aktuelles Profil",tabLook:"🎨 Design",tabWidgets:"🧩 Widgets & Suche",tabWeather:"🌦️ Wetter & Standort",tabUsers:"👥 Benutzer",tabAppsSys:"🐳 Apps & Backup",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard-Name & Symbol (Emoji oder icon:...)",showClk:"Uhr & Datum",showEvs:"Termine & Alarme",showSt:"Statuspunkte",showGong:"Alarm-Gong",filterPh:"Kacheln filtern (Enter öffnet)...",repNone:"Einmalig",repDay:"Täglich",repWeek:"Wöchentlich",repBiweek:"Alle 2 Wochen",repMonth:"Monatlich",repYear:"Jährlich",addEvBtn:"+ Termin / Alarm",evTitle:"Neuer Termin / Alarm",phEvName:"Titel (z.B. Mülltonne rausstellen)...",noEvents:"Keine anstehenden Termine",allEvTitle:"Alle Termine & Wiedervorlagen",delAllEvBtn:"🗑️ Alle löschen",allEvLabel:"📋 Alle",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1 Tag",snooze1w:"+1 Wo.",lblTheme:"Farb-Theme",lblSize:"Kachelgröße",lblLang:"Sprache",lblBg:"Hintergrundbild",bgUpload:"🖼️ Bild hochladen",bgKeep:"Hintergrund wählen...",bgNone:"Kein Bild (Standard-Theme)",bgGrad1:"Verlauf: Polarlicht",bgGrad2:"Verlauf: Abendrot",bgGrad3:"Verlauf: Tiefsee",lblBgDim:"Abdunklung",lblCardColors:"Kachel- & Widget-Farben (optional)",lblCardBg:"Hintergrund",lblCardTxt:"Text",btnResetCol:"↺ Standard",tAuto:"🌓 Auto (System)",tDark:"🌙 Mitternacht (Dunkel)",tLight:"☀️ Tageslicht (Hell)",tNord:"🌌 Nordlicht (Aurora)",tForest:"🌲 Smaragd-Wald",tOcean:"🌊 Tiefsee-Ozean",tSunset:"🌅 Sonnenuntergang",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastell-Nacht",tAmber:"📟 Bernstein-Terminal",tPaper:"📜 Warmes Pergament",tOled:"🖤 OLED Schwarz",sSm:"Klein",sMd:"Mittel",sLg:"Groß",lblLoc:"Standort (Ortssuche, GPS oder Karte)",phLoc:"Stadt suchen (z.B. Dresden)...",weatherCfg:"Wetter-Datenquelle (klickbares Widget)",wpCustom:"Vorlage wählen...",wpSdr:"Lokales SDR-Wetter-Dashboard (:8074)",wpOff:"Wetter-Widget deaktivieren",phWApi:"Wetter API URL (JSON)",phUser:"Neuer Benutzername...",addUser:"+ Anlegen",searchUrl:"Suchmaschinen-Vorlage & URL",spCustom:"Suchmaschine wählen...",spSearx:"Lokale SearXNG-Instanz (:30053)",scanBtn:"🐳 Docker-Apps scannen",delAppsBtn:"🗑️ Alle Apps löschen",confirmDelApps:"Wirklich alle Apps vom Dashboard löschen? (Lesezeichen bleiben erhalten)",autoBtn:"✨ Apps neu erkennen",confirmAuto:"Alle bestehenden Apps löschen und laufende Docker-Apps automatisch mit Kategorien & Icons neu anlegen?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Letzte Messung:",confirmDel:"Wirklich löschen?",renamePrompt:"Neuer Name:",iconsAvail:"Icons in Datenbank"},
+  en:{search:"Search & Filter...",clearHist:"🗑️ Clear Search History",searchBtn:"Search",temp:"Temperature",hum:"Humidity",wind:"Wind",feels:"Feels like",rain:"Rain",cancel:"Cancel",save:"Save",settings:"Settings",add:"+ Add",addCatBtn:"+ New Category",newCatPrompt:"Name of new category:",renCatPrompt:"Rename category:",itemTitle:"Edit Entry",kindApp:"App / Service",kindBm:"Bookmark",phCat:"Category",phName:"Name (auto-finds icon)",phIcon:"Search icon...",phSub:"Subtitle (optional)",phUrl:"URL or :Port",scopeAll:"Visible for all profiles",scopeMe:"Current profile only",tabLook:"🎨 Design",tabWidgets:"🧩 Widgets & Search",tabWeather:"🌦️ Weather & Location",tabUsers:"👥 Users",tabAppsSys:"🐳 Apps & Backup",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard Name & Icon (Emoji or icon:...)",showClk:"Clock & Date",showEvs:"Events & Alarms",showSt:"Status Dots",showGong:"Alarm Chime",filterPh:"Filter tiles (Enter opens)...",repNone:"Once",repDay:"Daily",repWeek:"Weekly",repBiweek:"Biweekly",repMonth:"Monthly",repYear:"Yearly",addEvBtn:"+ Event / Alarm",evTitle:"New Event / Alarm",phEvName:"Title (e.g. Take out trash)...",noEvents:"No upcoming events",allEvTitle:"All Events & Reminders",delAllEvBtn:"🗑️ Delete All",allEvLabel:"📋 All",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1d",snooze1w:"+1w",lblTheme:"Color Theme",lblSize:"Tile Size",lblLang:"Language",lblBg:"Background Image",bgUpload:"🖼️ Upload Image",bgKeep:"Choose background...",bgNone:"No Image (Default Theme)",bgGrad1:"Gradient: Aurora",bgGrad2:"Gradient: Sunset",bgGrad3:"Gradient: Deep Sea",lblBgDim:"Dimming",lblCardColors:"Tile & Widget Colors (optional)",lblCardBg:"Background",lblCardTxt:"Text",btnResetCol:"↺ Default",tAuto:"🌓 Auto (System)",tDark:"🌙 Midnight (Dark)",tLight:"☀️ Daylight (Light)",tNord:"🌌 Aurora (Nord)",tForest:"🌲 Emerald Forest",tOcean:"🌊 Deep Ocean",tSunset:"🌅 Sunset",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastel Night",tAmber:"📟 Amber Terminal",tPaper:"📜 Warm Paper",tOled:"🖤 OLED Black",sSm:"Small",sMd:"Medium",sLg:"Large",lblLoc:"Location (Search, GPS or Map)",phLoc:"Search city (e.g. Dresden)...",weatherCfg:"Weather Data Source (clickable widget)",wpCustom:"Choose preset...",wpSdr:"Local SDR Weather Dashboard (:8074)",wpOff:"Disable Weather Widget",phWApi:"Weather API URL (JSON)",phUser:"New username...",addUser:"+ Add",searchUrl:"Search Engine Preset & URL",spCustom:"Choose search engine...",spSearx:"Local SearXNG Instance (:30053)",scanBtn:"🐳 Scan Docker Apps",delAppsBtn:"🗑️ Delete All Apps",confirmDelApps:"Really delete all apps from the dashboard? (Bookmarks will remain)",autoBtn:"✨ Auto-Setup Apps",confirmAuto:"Reset all existing apps and automatically recreate running Docker apps with categories & icons?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Last reading:",confirmDel:"Really delete?",renamePrompt:"New name:",iconsAvail:"Icons in database"}
 };
 const CAT_EN={"Lesezeichen":"Bookmarks","Wetter & Funk":"Weather & Radio","Cloud & Medien":"Cloud & Media","3D & Tools":"3D & Tools","System":"System","Smart Home":"Smart Home"};
 const EMOJIS=["🌦️","📻","📡","📟","🧊","🖨️","🏠","⚙️","🌐","🔐","📁","🎬","📰","💻","▶️","🔍","🛠️","📊","🚀","⭐"];
