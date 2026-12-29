@@ -178,7 +178,7 @@ function openAvPicker(pid){avPicker.style.display="grid";avPicker.innerHTML=AV_E
 async function setAvEmoji(pid,e){avPicker.style.display="none";await fetch("/api/profile/"+pid,{method:"POST",body:JSON.stringify({avatar:e})});load()}
 function applySize(sz){document.body.className=(document.body.classList.contains("has-bg")?"has-bg ":"")+"size-"+(sz||"md")}
 function applyLang(l){const d=I18N[l]||I18N.de;document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=d[e.dataset.i18n]||"");document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=d[e.dataset.ph]||"");q.placeholder=d.search;if(lastW)renderWeather(lastW)}
-function resolveUrl(u){if(!u)return "http://"+H;if(u.startsWith(":"))return "http://"+H+u;if(u.startsWith("https://:"))return "https://"+H+u.slice(8);return u}
+function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+H;if(u.startsWith(":"))return "http://"+H+u;if(u.startsWith("https://:"))return "https://"+H+u.slice(8);if(!u.startsWith("http://")&&!u.startsWith("https://"))return(/^(127\.|192\.168\.|10\.|172\.|localhost)/.test(u)?"http://":"https://")+u;return u}
 async function load(){
   S=await(await fetch("/api/state?profile_id="+pid())).json();
   profSel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+p.name+'</option>').join("");
@@ -292,7 +292,7 @@ function doSearch(e){
   if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
   saveHistTerm(t);
   const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
-  window.open(b+encodeURIComponent(t),"_blank");
+  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
 }
 function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
 function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}

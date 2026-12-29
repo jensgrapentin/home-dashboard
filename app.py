@@ -121,12 +121,13 @@ async def check_url_status(u: str) -> bool | None:
         return await loop.run_in_executor(None, check_port_sync, int(u[1:].split("/")[0]))
     if u.startswith("https://:"):
         return await loop.run_in_executor(None, check_port_sync, int(u[9:].split("/")[0]))
-    if u.startswith("http://") or u.startswith("https://"):
+    full_u = normalize_url(u)
+    if full_u.startswith("http://") or full_u.startswith("https://"):
         try:
             async with httpx.AsyncClient(timeout=2.5, verify=False, follow_redirects=True) as cl:
-                r = await cl.head(u)
+                r = await cl.head(full_u)
                 if r.status_code == 405:
-                    r = await cl.get(u)
+                    r = await cl.get(full_u)
                 return r.status_code < 500
         except Exception:
             return False
@@ -220,12 +221,17 @@ async def snooze_event(eid: int, req: Request):
         c.execute("UPDATE events SET event_dt=?, notified=0 WHERE id=?", (nxt, eid))
     c.commit(); c.close(); return {"ok": True}
 
-def normalize_ntfy(u: str) -> str:
-    u = u.strip()
+def normalize_url(u: str) -> str:
+    u = (u or "").strip()
     if not u: return ""
+    if u.startswith(":"): return f"http://{get_host_ip()}{u}"
+    if u.startswith("https://:"): return f"https://{get_host_ip()}{u[8:]}"
     if not u.startswith("http://") and not u.startswith("https://"):
         u = ("http://" if u.startswith(("127.", "192.168.", "10.", "172.", "localhost")) else "https://") + u
     return u
+
+def normalize_ntfy(u: str) -> str:
+    return normalize_url(u)
 
 @app.post("/api/ntfy/test")
 async def test_ntfy(req: Request):
@@ -360,7 +366,7 @@ async def geocode(q: str):
 @app.get("/api/weather")
 async def weather():
     c = db(); sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}; c.close()
-    u = sets.get("weather_url", "").strip()
+    u = normalize_url(sets.get("weather_url", ""))
     if not u: return {"disabled": True}
     lat, lon, city = sets.get("lat","52.52"), sets.get("lon","13.41"), sets.get("location_name","Berlin")
     u_req = u.replace("{lat}", lat).replace("{lon}", lon).replace("{city}", city)
