@@ -118,6 +118,14 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
   <input id="dlgInp" onkeydown="if(event.key==='Enter')closeDlg(dlgInp.value)">
   <div class="row"><button onclick="closeDlg(null)" data-i18n="cancel"></button><button class="pri" onclick="closeDlg(dlgMode==='confirm'?true:dlgInp.value)">OK</button></div>
 </div></div>
+<div class="modal" id="bmMod" style="z-index:80"><div class="mbox" style="width:740px;min-height:440px">
+  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="bmPrevTitle"></h3><button onclick="closeMod('bmMod')">✕</button></div>
+  <div class="ulist" id="bmPrevList" style="max-height:none;flex:1"></div>
+  <div class="row" style="justify-content:space-between">
+    <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="bmSelAll" checked onchange="document.querySelectorAll('.bm-chk').forEach(c=>c.checked=this.checked)"> <span data-i18n="bmAllChk"></span></label>
+    <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
+  </div>
+</div></div>
 <script>
 const I18N={
   de:{search:"Suche & Filter...",clearHist:"🗑️ Suchverlauf löschen",searchBtn:"Suchen",temp:"Temperatur",hum:"Luftfeuchte",wind:"Wind",feels:"Gefühlt",rain:"Regen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",add:"+ Neu",addCatBtn:"+ Neue Kategorie",newCatPrompt:"Name der neuen Kategorie:",renCatPrompt:"Kategorie umbenennen:",itemTitle:"Eintrag bearbeiten",kindApp:"App / Dienst",kindBm:"Lesezeichen",phCat:"Kategorie",phName:"Name (sucht automatisch Icon)",phIcon:"Icon suchen...",phSub:"Untertitel (optional)",phUrl:"URL oder :Port",scopeAll:"Für alle Profile sichtbar",scopeMe:"Nur für aktuelles Profil",tabLook:"🎨 Design",tabWidgets:"🧩 Widgets & Suche",tabWeather:"🌦️ Wetter & Standort",tabUsers:"👥 Benutzer",tabAppsSys:"🐳 Apps & Backup",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard-Name & Symbol (Emoji oder icon:...)",showClk:"Uhr & Datum",showEvs:"Termine & Alarme",showSt:"Statuspunkte",showGong:"Alarm-Gong",filterPh:"Kacheln filtern (Enter öffnet)...",repNone:"Einmalig",repDay:"Täglich",repWeek:"Wöchentlich",repBiweek:"Alle 2 Wochen",repMonth:"Monatlich",repYear:"Jährlich",addEvBtn:"+ Termin / Alarm",evTitle:"Neuer Termin / Alarm",phEvName:"Titel (z.B. Mülltonne rausstellen)...",noEvents:"Keine anstehenden Termine",allEvTitle:"Alle Termine & Wiedervorlagen",delAllEvBtn:"🗑️ Alle löschen",allEvLabel:"📋 Alle",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1 Tag",snooze1w:"+1 Wo.",lblTheme:"Farb-Theme",lblSize:"Kachelgröße",lblLang:"Sprache",lblBg:"Hintergrundbild",bgUpload:"🖼️ Bild hochladen",bgKeep:"Hintergrund wählen...",bgNone:"Kein Bild (Standard-Theme)",bgGrad1:"Verlauf: Polarlicht",bgGrad2:"Verlauf: Abendrot",bgGrad3:"Verlauf: Tiefsee",lblBgDim:"Abdunklung",lblCardColors:"Kachel- & Widget-Farben (optional)",lblCardBg:"Hintergrund",lblCardTxt:"Text",btnResetCol:"↺ Standard",tAuto:"🌓 Auto (System)",tDark:"🌙 Mitternacht (Dunkel)",tLight:"☀️ Tageslicht (Hell)",tNord:"🌌 Nordlicht (Aurora)",tForest:"🌲 Smaragd-Wald",tOcean:"🌊 Tiefsee-Ozean",tSunset:"🌅 Sonnenuntergang",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastell-Nacht",tAmber:"📟 Bernstein-Terminal",tPaper:"📜 Warmes Pergament",tOled:"🖤 OLED Schwarz",sSm:"Klein",sMd:"Mittel",sLg:"Groß",lblLoc:"Standort (Ortssuche, GPS oder Karte)",phLoc:"Stadt suchen (z.B. Dresden)...",weatherCfg:"Wetter-Datenquelle (klickbares Widget)",wpCustom:"Vorlage wählen...",wpSdr:"Lokales SDR-Wetter-Dashboard (:8074)",wpOff:"Wetter-Widget deaktivieren",phWApi:"Wetter API URL (JSON)",phUser:"Neuer Benutzername...",addUser:"+ Anlegen",searchUrl:"Suchmaschinen-Vorlage & URL",spCustom:"Suchmaschine wählen...",spSearx:"Lokale SearXNG-Instanz (:30053)",scanBtn:"🐳 Docker-Apps scannen",delAppsBtn:"🗑️ Alle Apps löschen",confirmDelApps:"Wirklich alle Apps vom Dashboard löschen? (Lesezeichen bleiben erhalten)",autoBtn:"✨ Apps neu erkennen",confirmAuto:"Alle bestehenden Apps löschen und laufende Docker-Apps automatisch mit Kategorien & Icons neu anlegen?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Letzte Messung:",confirmDel:"Wirklich löschen?",renamePrompt:"Neuer Name:",iconsAvail:"Icons in Datenbank"},
@@ -317,14 +325,7 @@ load().then(ldW);setInterval(ldW,15000);
   <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
-<div class="modal" id="bmMod" style="z-index:80"><div class="mbox" style="width:740px;min-height:440px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="bmPrevTitle"></h3><button onclick="closeMod('bmMod')">✕</button></div>
-  <div class="ulist" id="bmPrevList" style="max-height:none;flex:1"></div>
-  <div class="row" style="justify-content:space-between">
-    <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="bmSelAll" checked onchange="document.querySelectorAll('.bm-chk').forEach(c=>c.checked=this.checked)"> <span data-i18n="bmAllChk"></span></label>
-    <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
-  </div>
-</div></div>
+
 let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
   if(!inp.files.length)return;
