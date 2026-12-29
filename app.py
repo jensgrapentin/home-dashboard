@@ -545,6 +545,110 @@ async def docker_auto_setup(req: Request):
         c.close()
         return JSONResponse({"error": str(e)}, 500)
 
+from html.parser import HTMLParser
+from html import escape
+
+class BookmarkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.folder_stack = []
+        self.in_h3 = False
+        self.in_a = False
+        self.cur_href = ""
+        self.cur_text = []
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t == "h3":
+            self.in_h3 = True; self.cur_text = []
+        elif t == "a":
+            self.in_a = True; self.cur_text = []; self.cur_href = dict(attrs).get("href", "")
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t == "h3" and self.in_h3:
+            self.in_h3 = False
+            name = "".join(self.cur_text).strip()
+            skip = ("bookmarks", "lesezeichen", "bookmarks bar", "lesezeichen-symbolleiste", "bookmarks menu", "lesezeichen-menü", "other bookmarks", "weitere lesezeichen")
+            self.folder_stack.append(name if name and name.lower() not in skip else "")
+        elif t == "a" and self.in_a:
+            self.in_a = False
+            title = "".join(self.cur_text).strip()
+            cat = next((f for f in reversed(self.folder_stack) if f), "Lesezeichen")
+            if self.cur_href.startswith(("http://", "https://")) and title:
+                self.links.append((cat, title, self.cur_href))
+        elif t == "dl" and self.folder_stack:
+            self.folder_stack.pop()
+
+    def handle_data(self, data):
+        if self.in_h3 or self.in_a: self.cur_text.append(data)
+
+BM_CATS = {
+    "youtube": "Medien & Streaming", "netflix": "Medien & Streaming", "twitch": "Medien & Streaming", "spotify": "Medien & Streaming",
+    "github": "Technik & IT", "gitlab": "Technik & IT", "truenas": "Technik & IT", "docker": "Technik & IT", "heise": "Technik & IT", "golem": "Technik & IT",
+    "amazon": "Shopping", "ebay": "Shopping", "idealo": "Shopping", "geizhals": "Shopping",
+    "paypal": "Finanzen", "sparkasse": "Finanzen", "ing": "Finanzen", "dkb": "Finanzen",
+    "tagesschau": "Nachrichten", "spiegel": "Nachrichten", "zeit": "Nachrichten", "wikipedia": "Wissen",
+    "wetter": "Wetter & Funk", "dwd": "Wetter & Funk", "windy": "Wetter & Funk", "qrz": "Wetter & Funk", "darc": "Wetter & Funk", "websdr": "Wetter & Funk"
+}
+
+def guess_bm_category(title: str, url: str, folder: str) -> str:
+    if folder and folder != "Lesezeichen": return folder
+    comb = (title + " " + url).lower()
+    for k, cat in BM_CATS.items():
+        if k in comb: return cat
+    return guess_category(comb, "Lesezeichen")
+
+def guess_bm_icon(title: str, url: str) -> str:
+    comb = (title + " " + url).lower()
+    for slug in ICON_CACHE:
+        if len(slug) >= 4 and slug in comb: return f"icon:{slug}"
+    return "🔖"
+
+@app.post("/api/bookmarks/preview")
+async def preview_bookmarks(file: UploadFile = File(...)):
+    raw = (await file.read()).decode("utf-8", errors="ignore")
+    parser = BookmarkParser(); parser.feed(raw)
+    await list_icons()
+    c = db(); existing = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}; c.close()
+    res = [{"title": t[:60], "url": u, "category": guess_bm_category(t, u, f), "icon": guess_bm_icon(t, u), "exists": u in existing} for f, t, u in parser.links]
+    return {"bookmarks": res}
+
+@app.post("/api/bookmarks/import-batch")
+async def import_bookmarks_batch(req: Request):
+    d = await req.json()
+    c = db(); existing = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}; added = 0
+    for it in d.get("bookmarks", list()):
+        url, title = (it.get("url") or "").strip(), (it.get("title") or "").strip()
+        cat = (it.get("category") or "Lesezeichen").strip() or "Lesezeichen"
+        ico = (it.get("icon") or "🔖").strip() or "🔖"
+        if not url or not title or url in existing: continue
+        mx = c.execute("SELECT COALESCE(MAX(sort_order),0)+1 FROM categories").fetchone()[0]
+        c.execute("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)", (cat, mx))
+        c.execute("INSERT INTO items (profile_id,kind,category,icon,name,sub,url) VALUES (0,'bookmark',?,?,?,'',?)", (cat, ico, title[:60], url))
+        existing.add(url); added += 1
+    c.commit(); c.close()
+    return {"ok": True, "added": added}
+
+@app.get("/api/bookmarks/export")
+def export_bookmarks():
+    c = db()
+    rows = c.execute("SELECT category, name, url FROM items WHERE kind='bookmark' ORDER BY category, id").fetchall()
+    c.close()
+    by_cat = {}
+    for r in rows: by_cat.setdefault(r["category"], []).append((r["name"], r["url"]))
+    lines = ["<!DOCTYPE NETSCAPE-Bookmark-file-1>", '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">', "<TITLE>Home Dashboard Bookmarks</TITLE>", "<H1>Bookmarks</H1>", "<DL><p>"]
+    for cat, items in by_cat.items():
+        lines.append(f"    <DT><H3>{escape(cat)}</H3>
+    <DL><p>")
+        for name, url in items: lines.append(f'        <DT><A HREF="{escape(url)}">{escape(name)}</A>')
+        lines.append("    </DL><p>")
+    lines.append("</DL><p>")
+    fn = f"home-dashboard-bookmarks-{datetime.now().strftime('%Y%m%d')}.html"
+    return Response("
+".join(lines), media_type="text/html", headers={"Content-Disposition": f"attachment; filename={fn}"})
+
 @app.get("/api/backup")
 def backup():
     buf = io.BytesIO()
