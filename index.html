@@ -308,7 +308,7 @@ async function filterIcons(q=""){await ensureIcons();const s=q.replace("icon:","
 function pickIco(v){manualIco=true;mIco.value=v;updPrev()}
 async function autoIcon(name){if(manualIco||!name.trim())return;await ensureIcons();const slug=name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");const hit=ALL_ICONS.find(x=>x===slug)||ALL_ICONS.find(x=>x.startsWith(slug));if(hit){mIco.value="icon:"+hit;updPrev();filterIcons(hit)}}
 function setAccColor(hex){
-  if(!hex){setAccColor("");document.body.style.removeProperty("--acc-txt");return;}
+  if(!hex){document.body.style.removeProperty("--acc");document.body.style.removeProperty("--acc-txt");return;}
   document.body.style.setProperty("--acc",hex);
   const c=hex.replace("#","");
   const r=parseInt(c.substr(0,2),16)||0,g=parseInt(c.substr(2,2),16)||0,b=parseInt(c.substr(4,2),16)||0;
