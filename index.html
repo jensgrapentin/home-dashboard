@@ -786,15 +786,6 @@ function toggleUserEmojiBar(id,rowEl){
   });
   rowEl.after(bar);
 }
-function switchProf(id){
-  const t=(S&&S.profiles||new Array(0)).find(x=>Number(x.id)===Number(id));
-  if(t&&t.has_pin&&!window._unlockedProfs[t.id]){
-    profSel.value=S.profile.id;
-    openPinUnlock(t.id,t.name);
-    return;
-  }
-  localStorage.setItem("hd_pid",id);
-  load();
 }
 
 function getAutoThemes(){
