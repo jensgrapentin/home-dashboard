@@ -192,46 +192,6 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
 </div></div>
 
 
-async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
-document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
-function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
-
-let lastAlarmKey="";
-function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
-function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
-function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
-function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
-function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
-function showHist(){
-  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  if(!h.length){sHistBox.style.display="none";return;}
-  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
-  sHistBox.style.display="block";
-}
-function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
-document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
-function playGong(){
-  if(S&&S.settings.alarm_sound==="0")return;
-  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
-}
-setInterval(async()=>{
-  if(!S)return;
-  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
-  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
-},20000);
-function doSearch(e){
-  e.preventDefault();sHistBox.style.display="none";
-  const t=q.value.trim();if(!t)return;
-  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
-  saveHistTerm(t);
-  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
-  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
-}
-function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
-function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
-async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
-load().then(ldW);setInterval(ldW,15000);
 <div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
   <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
@@ -255,46 +215,6 @@ load().then(ldW);setInterval(ldW,15000);
 </div></div>
 
 
-async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
-document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
-function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
-
-let lastAlarmKey="";
-function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
-function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
-function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
-function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
-function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
-function showHist(){
-  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  if(!h.length){sHistBox.style.display="none";return;}
-  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
-  sHistBox.style.display="block";
-}
-function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
-document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
-function playGong(){
-  if(S&&S.settings.alarm_sound==="0")return;
-  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
-}
-setInterval(async()=>{
-  if(!S)return;
-  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
-  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
-},20000);
-function doSearch(e){
-  e.preventDefault();sHistBox.style.display="none";
-  const t=q.value.trim();if(!t)return;
-  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
-  saveHistTerm(t);
-  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
-  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
-}
-function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
-function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
-async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
-load().then(ldW);setInterval(ldW,15000);
 <div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
   <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
