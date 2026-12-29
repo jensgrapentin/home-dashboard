@@ -136,7 +136,7 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
     <div class="lbl">Server LAN-IP (für Links hinter Reverse-Proxy / DuckDNS)</div><input id="sLanIp" placeholder="z.B. 192.168.178.10"><div class="lbl" data-i18n="searchUrl"></div>
     <select id="sPreset" onchange="applySPreset(this.value)"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select>
     <input id="sSearch">
-    <div class="row" style="justify-content:space-between;margin-top:4px"><button type="button" onclick="scanDocker()" data-i18n="scanBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div>
+    <div class="row" style="justify-content:space-between;margin-top:4px"><button type="button" onclick="scanDocker()" data-i18n="scanBtn"></button><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div>
     <div class="ulist" id="scanList" style="display:none"></div>
     <div class="row"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div>
   </div>
@@ -258,7 +258,7 @@ async function autoSetupApps(){const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
 async function scanDocker(){
   const r=await(await fetch("/api/docker/scan")).json();scanList.style.display="flex";
   if(r.error){scanList.innerHTML='<div style="color:#ef4444">'+r.error+'</div>';return}
-  scanList.innerHTML=r.apps.map(a=>'<div class="urow"><span>🐳 <b>'+a.name+'</b> <span style="color:var(--mut);font-size:.78rem">('+a.url+')</span></span>'+(a.exists?'<span style="color:var(--mut)">✓</span>':'<button type="button" onclick="impApp(\''+a.name+'\',\''+a.slug+'\',\''+a.url+'\',\''+a.category+'\',this)">+ Import</button>')+'</div>').join("");
+  const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;scanList.innerHTML='<div class="row" style="justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--brd)"><span style="font-size:.8rem;color:var(--mut)">'+r.apps.length+' Apps</span><button type="button" style="padding:4px 9px;font-size:.8rem" onclick="autoSetupApps()">'+d.autoBtn+'</button></div>'+r.apps.map(a=>'<div class="urow"><span>🐳 <b>'+a.name+'</b> <span style="color:var(--mut);font-size:.78rem">('+a.url+')</span></span>'+(a.exists?'<span style="color:var(--mut)">✓</span>':'<button type="button" onclick="impApp(\''+a.name+'\',\''+a.slug+'\',\''+a.url+'\',\''+a.category+'\',this)">+ Import</button>')+'</div>').join("");
 }
 async function impApp(name,slug,url,cat,btn){
   await ensureIcons();
