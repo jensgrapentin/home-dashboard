@@ -170,6 +170,195 @@ button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#0f1
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
 
+
+async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
+document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
+function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
+
+let lastAlarmKey="";
+function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
+function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
+function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
+function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
+function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
+function showHist(){
+  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
+  if(!h.length){sHistBox.style.display="none";return;}
+  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
+  sHistBox.style.display="block";
+}
+function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
+document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
+function playGong(){
+  if(S&&S.settings.alarm_sound==="0")return;
+  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
+}
+setInterval(async()=>{
+  if(!S)return;
+  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
+  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
+},20000);
+function doSearch(e){
+  e.preventDefault();sHistBox.style.display="none";
+  const t=q.value.trim();if(!t)return;
+  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
+  saveHistTerm(t);
+  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
+  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
+}
+function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
+function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
+async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
+load().then(ldW);setInterval(ldW,15000);
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
+  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
+  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
+  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
+</div></div>
+<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
+  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
+  <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
+</div></div>
+<div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
+  <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
+</div></div>
+<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
+  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" style="color:#ef4444" onclick="delAllApps()" data-i18n="delAppsBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
+  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
+</div></div>
+
+
+async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
+document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
+function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
+
+let lastAlarmKey="";
+function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
+function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
+function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
+function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
+function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
+function showHist(){
+  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
+  if(!h.length){sHistBox.style.display="none";return;}
+  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
+  sHistBox.style.display="block";
+}
+function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
+document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
+function playGong(){
+  if(S&&S.settings.alarm_sound==="0")return;
+  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
+}
+setInterval(async()=>{
+  if(!S)return;
+  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
+  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
+},20000);
+function doSearch(e){
+  e.preventDefault();sHistBox.style.display="none";
+  const t=q.value.trim();if(!t)return;
+  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
+  saveHistTerm(t);
+  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
+  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
+}
+function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
+function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
+async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
+load().then(ldW);setInterval(ldW,15000);
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
+  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
+  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
+  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
+</div></div>
+<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
+  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
+  <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
+</div></div>
+<div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
+  <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
+</div></div>
+<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
+  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" style="color:#ef4444" onclick="delAllApps()" data-i18n="delAppsBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
+  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
+</div></div>
+
+
+async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
+document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
+function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
+
+let lastAlarmKey="";
+function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
+function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
+function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
+function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
+function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
+function showHist(){
+  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
+  if(!h.length){sHistBox.style.display="none";return;}
+  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
+  sHistBox.style.display="block";
+}
+function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
+document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
+function playGong(){
+  if(S&&S.settings.alarm_sound==="0")return;
+  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
+}
+setInterval(async()=>{
+  if(!S)return;
+  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
+  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
+},20000);
+function doSearch(e){
+  e.preventDefault();sHistBox.style.display="none";
+  const t=q.value.trim();if(!t)return;
+  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
+  saveHistTerm(t);
+  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
+  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
+}
+function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
+function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
+async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
+load().then(ldW);setInterval(ldW,15000);
+<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
+  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
+  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
+  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
+</div></div>
+<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
+  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
+  <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
+</div></div>
+<div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
+  <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
+</div></div>
+<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
+  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" style="color:#ef4444" onclick="delAllApps()" data-i18n="delAppsBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
+  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
+  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
+</div></div>
+<script>
 let BM_PREVIEW=new Array(0);
 async function doBmImport(inp){
   if(!inp.files.length)return;
@@ -196,254 +385,7 @@ async function confirmBmImport(){
   closeMod("bmMod");const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
   alert(d.bmImported+" "+(r.added||0));load();
 }
-async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
-document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
-function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
 
-let lastAlarmKey="";
-function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
-function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
-function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
-function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
-function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
-function showHist(){
-  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  if(!h.length){sHistBox.style.display="none";return;}
-  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
-  sHistBox.style.display="block";
-}
-function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
-document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
-function playGong(){
-  if(S&&S.settings.alarm_sound==="0")return;
-  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
-}
-setInterval(async()=>{
-  if(!S)return;
-  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
-  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
-},20000);
-function doSearch(e){
-  e.preventDefault();sHistBox.style.display="none";
-  const t=q.value.trim();if(!t)return;
-  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
-  saveHistTerm(t);
-  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
-  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
-}
-function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
-function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
-async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
-load().then(ldW);setInterval(ldW,15000);
-<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
-  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
-  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
-  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
-</div></div>
-<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
-  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
-  <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
-</div></div>
-<div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
-  <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
-  <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
-</div></div>
-<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" style="color:#ef4444" onclick="delAllApps()" data-i18n="delAppsBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
-  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
-  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
-</div></div>
-<div class="modal" id="bmMod" style="z-index:80"><div class="mbox" style="width:740px;min-height:440px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="bmPrevTitle"></h3><button onclick="closeMod('bmMod')">✕</button></div>
-  <div class="ulist" id="bmPrevList" style="max-height:none;flex:1"></div>
-  <div class="row" style="justify-content:space-between">
-    <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="bmSelAll" checked onchange="document.querySelectorAll('.bm-chk').forEach(c=>c.checked=this.checked)"> <span data-i18n="bmAllChk"></span></label>
-    <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
-  </div>
-</div></div>
-let BM_PREVIEW=new Array(0);
-async function doBmImport(inp){
-  if(!inp.files.length)return;
-  const fd=new FormData();fd.append("file",inp.files[0]);
-  const r=await(await fetch("/api/bookmarks/preview",{method:"POST",body:fd})).json();
-  inp.value="";BM_PREVIEW=r.bookmarks||new Array(0);
-  bmPrevList.innerHTML=BM_PREVIEW.map((b,idx)=>{
-    const chk='<input type="checkbox" class="bm-chk" data-idx="'+idx+'"'+(b.exists?'':' checked')+'>';
-    const ico='<span class="ico" style="width:22px;height:22px;font-size:1rem">'+renderIcoHtml(b.icon)+'</span>';
-    const tInp='<input value="'+b.title.replace(/"/g,"&quot;")+'" onchange="BM_PREVIEW['+idx+'].title=this.value" style="flex:1;padding:5px 8px;font-size:.83rem">';
-    const cInp='<input list="catDatalist" value="'+b.category.replace(/"/g,"&quot;")+'" onchange="BM_PREVIEW['+idx+'].category=this.value" style="width:165px;padding:5px 8px;font-size:.83rem">';
-    const mark=b.exists?'<span style="color:var(--mut);font-size:.75rem">✓</span>':'';
-    return '<div class="urow" style="padding:5px 2px;border-bottom:1px solid var(--brd);gap:6px">'+chk+ico+tInp+cInp+mark+'</div>';
-  }).join("");
-  bmMod.classList.add("open");
-}
-async function confirmBmImport(){
-  const sel=new Array(0);
-  document.querySelectorAll(".bm-chk:checked").forEach(c=>sel.push(BM_PREVIEW[Number(c.dataset.idx)]));
-  const r=await(await fetch("/api/bookmarks/import-batch",{method:"POST",body:JSON.stringify({bookmarks:sel})})).json();
-  closeMod("bmMod");const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  alert(d.bmImported+" "+(r.added||0));load();
-}
-async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
-document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
-function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
-
-let lastAlarmKey="";
-function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
-function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
-function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
-function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
-function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
-function showHist(){
-  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  if(!h.length){sHistBox.style.display="none";return;}
-  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
-  sHistBox.style.display="block";
-}
-function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
-document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
-function playGong(){
-  if(S&&S.settings.alarm_sound==="0")return;
-  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
-}
-setInterval(async()=>{
-  if(!S)return;
-  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
-  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
-},20000);
-function doSearch(e){
-  e.preventDefault();sHistBox.style.display="none";
-  const t=q.value.trim();if(!t)return;
-  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
-  saveHistTerm(t);
-  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
-  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
-}
-function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
-function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
-async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
-load().then(ldW);setInterval(ldW,15000);
-<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
-  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
-  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
-  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
-</div></div>
-<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
-  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
-  <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
-</div></div>
-<div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
-  <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
-  <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
-</div></div>
-<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" style="color:#ef4444" onclick="delAllApps()" data-i18n="delAppsBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
-  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
-  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
-</div></div>
-<div class="modal" id="bmMod" style="z-index:80"><div class="mbox" style="width:740px;min-height:440px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="bmPrevTitle"></h3><button onclick="closeMod('bmMod')">✕</button></div>
-  <div class="ulist" id="bmPrevList" style="max-height:none;flex:1"></div>
-  <div class="row" style="justify-content:space-between">
-    <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="bmSelAll" checked onchange="document.querySelectorAll('.bm-chk').forEach(c=>c.checked=this.checked)"> <span data-i18n="bmAllChk"></span></label>
-    <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
-  </div>
-</div></div>
-let BM_PREVIEW=new Array(0);
-async function doBmImport(inp){
-  if(!inp.files.length)return;
-  const fd=new FormData();fd.append("file",inp.files[0]);
-  const r=await(await fetch("/api/bookmarks/preview",{method:"POST",body:fd})).json();
-  inp.value="";BM_PREVIEW=r.bookmarks||new Array(0);
-  bmPrevList.innerHTML=BM_PREVIEW.map((b,idx)=>'<div class="urow" style="padding:5px 2px;border-bottom:1px solid var(--brd);gap:6px"><input type="checkbox" class="bm-chk" data-idx="'+idx+'"'+(b.exists?'':' checked')+'><span class="ico" style="width:22px;height:22px;font-size:1rem">'+renderIcoHtml(b.icon)+'</span><input value="'+b.title.replace(/"/g,"&quot;")+'" onchange="BM_PREVIEW['+idx+'].title=this.value" style="flex:1;padding:5px 8px;font-size:.83rem"><input list="catDatalist" value="'+b.category.replace(/"/g,"&quot;")+'" onchange="BM_PREVIEW['+idx+'].category=this.value" style="width:165px;padding:5px 8px;font-size:.83rem">'+(b.exists?'<span style="color:var(--mut);font-size:.75rem">✓</span>':'')+'</div>').join("");
-  bmMod.classList.add("open");
-}
-async function confirmBmImport(){
-  const sel=new Array(0);
-  document.querySelectorAll(".bm-chk:checked").forEach(c=>sel.push(BM_PREVIEW[Number(c.dataset.idx)]));
-  const r=await(await fetch("/api/bookmarks/import-batch",{method:"POST",body:JSON.stringify({bookmarks:sel})})).json();
-  closeMod("bmMod");const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  alert(d.bmImported+" "+(r.added||0));load();
-}
-async function doRestore(inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/restore",{method:"POST",body:fd});closeMod("setMod");load()}
-document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let sx=0,sy=0,ox=0,oy=0,drag=false;h.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;sx=e.clientX;sy=e.clientY;ox=parseFloat(box.dataset.dx||0);oy=parseFloat(box.dataset.dy||0);h.setPointerCapture(e.pointerId)});h.addEventListener("pointermove",e=>{if(!drag)return;const dx=ox+(e.clientX-sx),dy=oy+(e.clientY-sy);box.dataset.dx=dx;box.dataset.dy=dy;box.style.transform=`translate(${dx}px,${dy}px)`});h.addEventListener("pointerup",()=>drag=false)});
-function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
-
-let lastAlarmKey="";
-function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
-function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
-function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
-function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
-function clearAllHist(e){e.stopPropagation();localStorage.removeItem("hd_shist");sHistBox.style.display="none"}
-function showHist(){
-  const h=getHist(),d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
-  if(!h.length){sHistBox.style.display="none";return;}
-  sHistBox.innerHTML=h.map(x=>'<div class="shist-row" onclick="pickHist(\''+x.replace(/'/g,"")+'\')"><span>🕒 '+x+'</span><span style="color:var(--mut)" onclick="delHistTerm(event,\''+x.replace(/'/g,"")+'\')">✕</span></div>').join("")+'<div class="shist-row" style="justify-content:center;color:#ef4444;font-weight:600" onclick="clearAllHist(event)">'+d.clearHist+'</div>';
-  sHistBox.style.display="block";
-}
-function pickHist(t){q.value=t;sHistBox.style.display="none";render();doSearch(new Event("submit"))}
-document.addEventListener("click",e=>{if(!e.target.closest(".sb"))sHistBox.style.display="none"});
-function playGong(){
-  if(S&&S.settings.alarm_sound==="0")return;
-  try{const ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.35);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.8);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}
-}
-setInterval(async()=>{
-  if(!S)return;
-  const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
-  const locNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  for(const ev of(S.events||new Array(0))){if(ev.event_dt===locNow&&lastAlarmKey!==ev.id+"_"+locNow){lastAlarmKey=ev.id+"_"+locNow;playGong();load();}}
-},20000);
-function doSearch(e){
-  e.preventDefault();sHistBox.style.display="none";
-  const t=q.value.trim();if(!t)return;
-  if(t.startsWith("@")){const hit=S.items.find(i=>i.name.toLowerCase().includes(t.slice(1).toLowerCase()));if(hit)window.open(resolveUrl(hit.url),"_blank");return;}
-  saveHistTerm(t);
-  const b=(S&&S.settings&&S.settings.search_url)||String.fromCharCode(104,116,116,112,115,58,47,47,100,117,99,107,100,117,99,107,103,111,46,99,111,109,47,63,113,61);
-  window.open(resolveUrl(b)+encodeURIComponent(t),"_blank");
-}
-function openWeatherApp(){const u=(lastW&&lastW.link)||":8074";window.open(resolveUrl(u),"_blank")}
-function renderWeather(d){const l=(S&&S.profile.lang)||"de",t=I18N[l]||I18N.de;wt.textContent=d.temp+" °C";wh.textContent=d.hum+" %";ww.textContent=d.wind+" km/h";wf.textContent=d.feels+" °C";wr.textContent=d.rain+" mm";wfc.textContent=d.forecast||"";wts.textContent=t.lastMeas+" "+d.ts}
-async function ldW(){const d=await(await fetch("/api/weather")).json();wBar.style.display=d.disabled?"none":"flex";if(d.disabled)return;if(d.error){wfc.textContent="Wetter-API: "+d.error;return}lastW=d;renderWeather(d)}
-load().then(ldW);setInterval(ldW,15000);
-<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
-  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
-  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
-  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
-</div></div>
-<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
-  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
-  <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
-</div></div>
-<div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="allEvTitle"></h3><div class="row"><button style="color:#ef4444" onclick="delAllEvents()" data-i18n="delAllEvBtn"></button><button onclick="closeMod('allEvMod')">✕</button></div></div>
-  <div class="ulist" id="allEvList" style="max-height:none;flex:1"></div>
-  <div class="row"><button class="pri" onclick="closeMod('allEvMod');openEvMod()" data-i18n="addEvBtn"></button></div>
-</div></div>
-<div class="modal" id="scanMod"><div class="mbox" style="width:560px;min-height:360px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="scanBtn"></h3><div class="row"><button type="button" style="color:#ef4444" onclick="delAllApps()" data-i18n="delAppsBtn"></button><button type="button" onclick="autoSetupApps()" data-i18n="autoBtn"></button><button onclick="closeMod('scanMod')">✕</button></div></div>
-  <div class="ulist" id="scanList" style="max-height:none;flex:1"></div>
-  <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
-</div></div>
-<div class="modal" id="bmMod" style="z-index:80"><div class="mbox" style="width:740px;min-height:440px">
-  <div class="row drag-hdr" style="justify-content:space-between;flex-wrap:nowrap"><h3 data-i18n="bmPrevTitle"></h3><button onclick="closeMod('bmMod')">✕</button></div>
-  <div class="ulist" id="bmPrevList" style="max-height:none;flex:1"></div>
-  <div class="row" style="justify-content:space-between">
-    <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="bmSelAll" checked onchange="document.querySelectorAll('.bm-chk').forEach(c=>c.checked=this.checked)"> <span data-i18n="bmAllChk"></span></label>
-    <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
-  </div>
-</div></div>
-
-<script>
 const I18N={
   de:{search:"Suche & Filter...",clearHist:"🗑️ Suchverlauf löschen",searchBtn:"Suchen",temp:"Temperatur",hum:"Luftfeuchte",wind:"Wind",feels:"Gefühlt",rain:"Regen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",add:"+ Neu",addCatBtn:"+ Neue Kategorie",newCatPrompt:"Name der neuen Kategorie:",renCatPrompt:"Kategorie umbenennen:",itemTitle:"Eintrag bearbeiten",kindApp:"App / Dienst",kindBm:"Lesezeichen",phCat:"Kategorie",phName:"Name (sucht automatisch Icon)",phIcon:"Icon suchen...",phSub:"Untertitel (optional)",phUrl:"URL oder :Port",scopeAll:"Für alle Profile sichtbar",scopeMe:"Nur für aktuelles Profil",tabLook:"🎨 Design",tabWidgets:"🧩 Widgets & Suche",tabWeather:"🌦️ Wetter & Standort",tabUsers:"👥 Benutzer",tabAppsSys:"🐳 Apps & Backup",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard-Name & Symbol (Emoji oder icon:...)",showClk:"Uhr & Datum",showEvs:"Termine & Alarme",showSt:"Statuspunkte",showGong:"Alarm-Gong",filterPh:"Kacheln filtern (Enter öffnet)...",repNone:"Einmalig",repDay:"Täglich",repWeek:"Wöchentlich",repBiweek:"Alle 2 Wochen",repMonth:"Monatlich",repYear:"Jährlich",addEvBtn:"+ Termin / Alarm",evTitle:"Neuer Termin / Alarm",phEvName:"Titel (z.B. Mülltonne rausstellen)...",noEvents:"Keine anstehenden Termine",allEvTitle:"Alle Termine & Wiedervorlagen",delAllEvBtn:"🗑️ Alle löschen",allEvLabel:"📋 Alle",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1 Tag",snooze1w:"+1 Wo.",lblTheme:"Farb-Theme",lblSize:"Kachelgröße",lblLang:"Sprache",lblBg:"Hintergrundbild",bgUpload:"🖼️ Bild hochladen",bgKeep:"Hintergrund wählen...",bgNone:"Kein Bild (Standard-Theme)",bgGrad1:"Verlauf: Polarlicht",bgGrad2:"Verlauf: Abendrot",bgGrad3:"Verlauf: Tiefsee",lblBgDim:"Abdunklung",lblCardColors:"Kachel- & Widget-Farben (optional)",lblCardBg:"Hintergrund",lblCardTxt:"Text",btnResetCol:"↺ Standard",tAuto:"🌓 Auto (System)",tDark:"🌙 Mitternacht (Dunkel)",tLight:"☀️ Tageslicht (Hell)",tNord:"🌌 Nordlicht (Aurora)",tForest:"🌲 Smaragd-Wald",tOcean:"🌊 Tiefsee-Ozean",tSunset:"🌅 Sonnenuntergang",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastell-Nacht",tAmber:"📟 Bernstein-Terminal",tPaper:"📜 Warmes Pergament",tOled:"🖤 OLED Schwarz",sSm:"Klein",sMd:"Mittel",sLg:"Groß",lblLoc:"Standort (Ortssuche, GPS oder Karte)",phLoc:"Stadt suchen (z.B. Dresden)...",weatherCfg:"Wetter-Datenquelle (klickbares Widget)",wpCustom:"Vorlage wählen...",wpSdr:"Lokales SDR-Wetter-Dashboard (:8074)",wpOff:"Wetter-Widget deaktivieren",phWApi:"Wetter API URL (JSON)",phUser:"Neuer Benutzername...",addUser:"+ Anlegen",searchUrl:"Suchmaschinen-Vorlage & URL",spCustom:"Suchmaschine wählen...",spSearx:"Lokale SearXNG-Instanz (:30053)",scanBtn:"🐳 Docker-Apps scannen",delAppsBtn:"🗑️ Alle Apps löschen",confirmDelApps:"Wirklich alle Apps vom Dashboard löschen? (Lesezeichen bleiben erhalten)",autoBtn:"✨ Apps neu erkennen",confirmAuto:"Alle bestehenden Apps löschen und laufende Docker-Apps automatisch mit Kategorien & Icons neu anlegen?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Letzte Messung:",confirmDel:"Wirklich löschen?",renamePrompt:"Neuer Name:",iconsAvail:"Icons in Datenbank"},
   en:{search:"Search & Filter...",clearHist:"🗑️ Clear Search History",searchBtn:"Search",temp:"Temperature",hum:"Humidity",wind:"Wind",feels:"Feels like",rain:"Rain",cancel:"Cancel",save:"Save",settings:"Settings",add:"+ Add",addCatBtn:"+ New Category",newCatPrompt:"Name of new category:",renCatPrompt:"Rename category:",itemTitle:"Edit Entry",kindApp:"App / Service",kindBm:"Bookmark",phCat:"Category",phName:"Name (auto-finds icon)",phIcon:"Search icon...",phSub:"Subtitle (optional)",phUrl:"URL or :Port",scopeAll:"Visible for all profiles",scopeMe:"Current profile only",tabLook:"🎨 Design",tabWidgets:"🧩 Widgets & Search",tabWeather:"🌦️ Weather & Location",tabUsers:"👥 Users",tabAppsSys:"🐳 Apps & Backup",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard Name & Icon (Emoji or icon:...)",showClk:"Clock & Date",showEvs:"Events & Alarms",showSt:"Status Dots",showGong:"Alarm Chime",filterPh:"Filter tiles (Enter opens)...",repNone:"Once",repDay:"Daily",repWeek:"Weekly",repBiweek:"Biweekly",repMonth:"Monthly",repYear:"Yearly",addEvBtn:"+ Event / Alarm",evTitle:"New Event / Alarm",phEvName:"Title (e.g. Take out trash)...",noEvents:"No upcoming events",allEvTitle:"All Events & Reminders",delAllEvBtn:"🗑️ Delete All",allEvLabel:"📋 All",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1d",snooze1w:"+1w",lblTheme:"Color Theme",lblSize:"Tile Size",lblLang:"Language",lblBg:"Background Image",bgUpload:"🖼️ Upload Image",bgKeep:"Choose background...",bgNone:"No Image (Default Theme)",bgGrad1:"Gradient: Aurora",bgGrad2:"Gradient: Sunset",bgGrad3:"Gradient: Deep Sea",lblBgDim:"Dimming",lblCardColors:"Tile & Widget Colors (optional)",lblCardBg:"Background",lblCardTxt:"Text",btnResetCol:"↺ Default",tAuto:"🌓 Auto (System)",tDark:"🌙 Midnight (Dark)",tLight:"☀️ Daylight (Light)",tNord:"🌌 Aurora (Nord)",tForest:"🌲 Emerald Forest",tOcean:"🌊 Deep Ocean",tSunset:"🌅 Sunset",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastel Night",tAmber:"📟 Amber Terminal",tPaper:"📜 Warm Paper",tOled:"🖤 OLED Black",sSm:"Small",sMd:"Medium",sLg:"Large",lblLoc:"Location (Search, GPS or Map)",phLoc:"Search city (e.g. Dresden)...",weatherCfg:"Weather Data Source (clickable widget)",wpCustom:"Choose preset...",wpSdr:"Local SDR Weather Dashboard (:8074)",wpOff:"Disable Weather Widget",phWApi:"Weather API URL (JSON)",phUser:"New username...",addUser:"+ Add",searchUrl:"Search Engine Preset & URL",spCustom:"Choose search engine...",spSearx:"Local SearXNG Instance (:30053)",scanBtn:"🐳 Scan Docker Apps",delAppsBtn:"🗑️ Delete All Apps",confirmDelApps:"Really delete all apps from the dashboard? (Bookmarks will remain)",autoBtn:"✨ Auto-Setup Apps",confirmAuto:"Reset all existing apps and automatically recreate running Docker apps with categories & icons?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Last reading:",confirmDel:"Really delete?",renamePrompt:"New name:",iconsAvail:"Icons in database"}
