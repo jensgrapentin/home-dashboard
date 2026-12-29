@@ -139,7 +139,7 @@ async def bg_worker():
             now_str = datetime.now().strftime("%Y-%m-%dT%H:%M")
             c = db()
             row = c.execute("SELECT value FROM settings WHERE key='ntfy_url'").fetchone()
-            ntfy = (row["value"] if row else "").strip()
+            ntfy = normalize_ntfy(row["value"] if row else "")
             due = c.execute("SELECT * FROM events WHERE notified=0 AND event_dt<=?", (now_str,)).fetchall()
             for ev in due:
                 rep = ev["repeat"] or "none"
@@ -220,14 +220,23 @@ async def snooze_event(eid: int, req: Request):
         c.execute("UPDATE events SET event_dt=?, notified=0 WHERE id=?", (nxt, eid))
     c.commit(); c.close(); return {"ok": True}
 
+def normalize_ntfy(u: str) -> str:
+    u = u.strip()
+    if not u: return ""
+    if not u.startswith("http://") and not u.startswith("https://"):
+        u = ("http://" if u.startswith(("127.", "192.168.", "10.", "172.", "localhost")) else "https://") + u
+    return u
+
 @app.post("/api/ntfy/test")
 async def test_ntfy(req: Request):
-    d = await req.json(); u = d.get("url","").strip()
-    if not u: return JSONResponse({"error": "No URL"}, 400)
+    d = await req.json(); u = normalize_ntfy(d.get("url",""))
+    if not u: return JSONResponse({"error": "Bitte zuerst eine ntfy-URL eintragen!"}, 400)
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=8.0, verify=False, follow_redirects=True) as client:
             r = await client.post(u, content="Testbenachrichtigung vom Home Dashboard!".encode("utf-8"), headers={"Title": "Home Dashboard Test"})
-        return {"ok": r.status_code < 400}
+        if r.status_code >= 400:
+            return JSONResponse({"error": f"HTTP {r.status_code}: {r.text[:120]}"}, 400)
+        return {"ok": True}
     except Exception as e:
         return JSONResponse({"error": str(e)}, 500)
 @app.post("/api/categories/order")
