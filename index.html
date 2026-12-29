@@ -120,9 +120,9 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
     </div></div>
     <div class="sbox"><div class="lbl" data-i18n="searchUrl"></div><div class="row"><select id="sPreset" onchange="applySPreset(this.value)" style="width:185px"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select><input id="sSearch" style="flex:1"></div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblShortcuts"></div><div class="g2" style="grid-template-columns:repeat(3,1fr)">
-      <label class="row" style="justify-content:space-between;font-size:.82rem"><span data-i18n="scSearch"></span><input id="scKeySearch" maxlength="1" style="width:42px;text-align:center;padding:4px" placeholder="/"></label>
-      <label class="row" style="justify-content:space-between;font-size:.82rem"><span data-i18n="scEdit"></span><input id="scKeyEdit" maxlength="1" style="width:42px;text-align:center;padding:4px" placeholder="e"></label>
-      <label class="row" style="justify-content:space-between;font-size:.82rem"><span data-i18n="scEvent"></span><input id="scKeyEvent" maxlength="1" style="width:42px;text-align:center;padding:4px" placeholder="n"></label>
+      <label class="row" style="justify-content:space-between;font-size:.8rem"><span data-i18n="scSearch"></span><input id="scKeySearch" readonly style="width:86px;text-align:center;padding:4px;cursor:pointer" placeholder="/" title="Taste/Kombi drücken, Entf = aus" onkeydown="recordCombo(event,this)"></label>
+      <label class="row" style="justify-content:space-between;font-size:.8rem"><span data-i18n="scEdit"></span><input id="scKeyEdit" readonly style="width:86px;text-align:center;padding:4px;cursor:pointer" placeholder="e" title="Taste/Kombi drücken, Entf = aus" onkeydown="recordCombo(event,this)"></label>
+      <label class="row" style="justify-content:space-between;font-size:.8rem"><span data-i18n="scEvent"></span><input id="scKeyEvent" readonly style="width:86px;text-align:center;padding:4px;cursor:pointer" placeholder="n" title="Taste/Kombi drücken, Entf = aus" onkeydown="recordCombo(event,this)"></label>
     </div></div>
     <div class="sbox"><div class="lbl">ntfy.sh Push-URL (Alarme & Termine)</div><div class="row"><input id="sNtfy" style="flex:1" placeholder="ntfy.sh/dein-geheimer-topic"><button type="button" onclick="testNtfy()">🔔 Test</button></div></div>
     <div class="row" style="margin-top:auto"><button type="button" class="pri" onclick="saveSet()" data-i18n="save"></button></div>
@@ -324,16 +324,115 @@ async function submitPinMod(){
     closeMod("pinMod");load();
   }
 }
+function formatCombo(e){
+  if(["Control","Shift","Alt","Meta"].includes(e.key))return "";
+  const parts=new Array(0);
+  if(e.ctrlKey)parts.push("Ctrl");
+  if(e.altKey)parts.push("Alt");
+  if(e.shiftKey&&e.key.length>1)parts.push("Shift");
+  if(e.metaKey)parts.push("Meta");
+  const k=e.key===" "?"Space":(e.key.length===1?e.key.toLowerCase():e.key);
+  parts.push(k);
+  return parts.join("+");
+}
+function recordCombo(e,inp){
+  e.preventDefault();e.stopPropagation();
+  if(e.key==="Backspace"||e.key==="Delete"){inp.value="";return;}
+  const c=formatCombo(e);
+  if(c)inp.value=c;
+}
 function getShortcuts(){
   try{return Object.assign({search:"/",edit:"e",event:"n"},JSON.parse(localStorage.getItem("hd_shortcuts")||"{}"));}catch(e){return{search:"/",edit:"e",event:"n"};}
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){document.querySelectorAll(".modal.open").forEach(m=>m.classList.remove("open"));return;}
-  if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
-  const sc=getShortcuts(),k=e.key.toLowerCase();
-  if(sc.search&&k===sc.search.toLowerCase()){e.preventDefault();q.focus();q.select();}
-  else if(sc.edit&&k===sc.edit.toLowerCase()){e.preventDefault();toggleEdit();}
-  else if(sc.event&&k===sc.event.toLowerCase()){e.preventDefault();openEvMod();}
+  const inField=["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
+  if(inField&&!e.ctrlKey&&!e.altKey&&!e.metaKey)return;
+  const sc=getShortcuts(),c=formatCombo(e);
+  if(!c)return;
+  if(sc.search&&c.toLowerCase()===sc.search.toLowerCase()){e.preventDefault();q.focus();q.select();}
+  else if(sc.edit&&c.toLowerCase()===sc.edit.toLowerCase()){e.preventDefault();toggleEdit();}
+  else if(sc.event&&c.toLowerCase()===sc.event.toLowerCase()){e.preventDefault();openEvMod();}
+});
+
+function applyTopWidgetOrder(){
+  const bar=document.querySelector(".top-widgets");
+  if(!bar)return;
+  const saved=JSON.parse(localStorage.getItem("top_widget_order")||"[]");
+  saved.forEach(id=>{const el=document.getElementById(id);if(el&&el.parentElement===bar)bar.appendChild(el);});
+  bar.querySelectorAll(":scope > div").forEach(box=>{
+    if(box.dataset.dndReady)return;
+    box.dataset.dndReady="1";
+    box.setAttribute("draggable","true");
+    box.addEventListener("dragstart",e=>{if(!document.body.classList.contains("edit")){e.preventDefault();return;}window._dragTopBox=box;box.style.opacity="0.5";});
+    box.addEventListener("dragend",()=>{box.style.opacity="";window._dragTopBox=null;const ord=[...bar.children].map(x=>x.id).filter(Boolean);localStorage.setItem("top_widget_order",JSON.stringify(ord));});
+    box.addEventListener("dragover",e=>{if(window._dragTopBox&&window._dragTopBox!==box)e.preventDefault();});
+    box.addEventListener("drop",e=>{if(!window._dragTopBox||window._dragTopBox===box)return;e.preventDefault();const kids=[...bar.children];if(kids.indexOf(window._dragTopBox)<kids.indexOf(box))box.after(window._dragTopBox);else box.before(window._dragTopBox);});
+  });
+}
+function initTopWidgetDnd(){applyTopWidgetOrder();}
+function openPinSetup(id,hasPin,name){
+  _pinMode="set";_pinTargetId=id;_pinHasCur=!!hasPin;
+  pinModTitle.textContent="🔒 PIN: "+name;
+  pinOldRow.style.display=hasPin?"block":"none";
+  pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
+  pinNewInp.placeholder=hasPin?"Neuer PIN (leer = PIN löschen)...":"Neuen PIN festlegen...";
+  pinMod.classList.add("open");
+  setTimeout(()=>(hasPin?pinOldInp:pinNewInp).focus(),40);
+}
+function openPinUnlock(id,name){
+  _pinMode="unlock";_pinTargetId=id;_pinHasCur=true;
+  pinModTitle.textContent="🔒 "+name;
+  pinOldRow.style.display="none";pinOldInp.value="";pinNewInp.value="";pinErr.style.display="none";
+  pinNewInp.placeholder="PIN eingeben...";
+  pinMod.classList.add("open");
+  setTimeout(()=>pinNewInp.focus(),40);
+}
+async function submitPinMod(){
+  pinErr.style.display="none";
+  if(_pinMode==="unlock"){
+    const r=await fetch("/api/profiles/"+_pinTargetId+"/unlock",{method:"POST",body:JSON.stringify({pin:pinNewInp.value})});
+    if(!r.ok){pinErr.textContent="Falscher PIN!";pinErr.style.display="block";return;}
+    window._unlockedProfs[_pinTargetId]=true;
+    closeMod("pinMod");
+    switchProf(_pinTargetId);
+  }else{
+    const r=await fetch("/api/profiles/"+_pinTargetId+"/pin",{method:"POST",body:JSON.stringify({old_pin:pinOldInp.value,new_pin:pinNewInp.value})});
+    if(!r.ok){pinErr.textContent="Aktueller PIN stimmt nicht!";pinErr.style.display="block";return;}
+    if(!pinNewInp.value)delete window._unlockedProfs[_pinTargetId];
+    else window._unlockedProfs[_pinTargetId]=true;
+    closeMod("pinMod");load();
+  }
+}
+function formatCombo(e){
+  if(["Control","Shift","Alt","Meta"].includes(e.key))return "";
+  const parts=new Array(0);
+  if(e.ctrlKey)parts.push("Ctrl");
+  if(e.altKey)parts.push("Alt");
+  if(e.shiftKey&&e.key.length>1)parts.push("Shift");
+  if(e.metaKey)parts.push("Meta");
+  const k=e.key===" "?"Space":(e.key.length===1?e.key.toLowerCase():e.key);
+  parts.push(k);
+  return parts.join("+");
+}
+function recordCombo(e,inp){
+  e.preventDefault();e.stopPropagation();
+  if(e.key==="Backspace"||e.key==="Delete"){inp.value="";return;}
+  const c=formatCombo(e);
+  if(c)inp.value=c;
+}
+function getShortcuts(){
+  try{return Object.assign({search:"/",edit:"e",event:"n"},JSON.parse(localStorage.getItem("hd_shortcuts")||"{}"));}catch(e){return{search:"/",edit:"e",event:"n"};}
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){document.querySelectorAll(".modal.open").forEach(m=>m.classList.remove("open"));return;}
+  const inField=["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName);
+  if(inField&&!e.ctrlKey&&!e.altKey&&!e.metaKey)return;
+  const sc=getShortcuts(),c=formatCombo(e);
+  if(!c)return;
+  if(sc.search&&c.toLowerCase()===sc.search.toLowerCase()){e.preventDefault();q.focus();q.select();}
+  else if(sc.edit&&c.toLowerCase()===sc.edit.toLowerCase()){e.preventDefault();toggleEdit();}
+  else if(sc.event&&c.toLowerCase()===sc.event.toLowerCase()){e.preventDefault();openEvMod();}
 });
 
 function initTopWidgetDnd(){
@@ -387,8 +486,8 @@ async function confirmBmImport(){
 }
 
 const I18N={
-  de:{search:"Suche & Filter...",clearHist:"🗑️ Suchverlauf löschen",searchBtn:"Suchen",temp:"Temperatur",hum:"Luftfeuchte",wind:"Wind",feels:"Gefühlt",rain:"Regen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",brandTitle:"Dashboard-Name & Symbol",add:"+ Neu",addCatBtn:"+ Neue Kategorie",newCatPrompt:"Name der neuen Kategorie:",renCatPrompt:"Kategorie umbenennen:",itemTitle:"Eintrag bearbeiten",kindApp:"App / Dienst",kindBm:"Lesezeichen",phCat:"Kategorie",phName:"Name (sucht automatisch Icon)",phIcon:"Icon suchen...",phSub:"Untertitel (optional)",phUrl:"URL oder :Port",scopeAll:"Für alle Profile sichtbar",scopeMe:"Nur für aktuelles Profil",tabLook:"🎨 Sprache & Design",tabWidgets:"🧩 Widgets & Suche",tabWeather:"🌦️ Wetter & Standort",tabUsers:"👥 Benutzer",tabAppsSys:"🐳 Apps & Backup",tabHelp:"ℹ️ Help & Info",aboutDesc:"Lightweight, self-hosted family & server dashboard for Docker and TrueNAS SCALE.",tabHelp:"ℹ️ Hilfe & Info",aboutDesc:"Leichtgewichtiges, selbstgehostetes Familien- & Server-Dashboard für Docker und TrueNAS SCALE.",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",bmPrevTitle:"Lesezeichen prüfen & Kategorien anpassen",bmAllChk:"Alle auswählen",bmImpSel:"Ausgewählte importieren",bmImported:"Lesezeichen importiert:",lblBmBox:"Lesezeichen (Browser / Manager)",descBmBox:"Als HTML-Datei (bookmarks.html) importieren oder exportieren",bmExp:"📤 Export",bmImp:"📥 Import",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard-Name & Symbol (Emoji oder icon:...)",showClk:"Uhr & Datum",showEvs:"Termine & Alarme",showSt:"Statuspunkte",showGong:"Alarm-Gong",showSearch:"Suchleiste",showWeather:"Wetter-Widget",lblShortcuts:"⌨️ Tastatur-Shortcuts (leer = aus)",scSearch:"Suche:",scEdit:"Bearbeiten:",scEvent:"Neuer Termin:",showSys:"System-Monitor (CPU/RAM)",showSys:"System-Monitor",sysCpu:"CPU-Last",sysRam:"RAM",sysDisk:"Speicher frei",filterPh:"Kacheln filtern (Enter öffnet)...",repNone:"Einmalig",repDay:"Täglich",repWeek:"Wöchentlich",repBiweek:"Alle 2 Wochen",repMonth:"Monatlich",repYear:"Jährlich",addEvBtn:"+ Termin / Alarm",evTitle:"Neuer Termin / Alarm",phEvName:"Titel (z.B. Mülltonne rausstellen)...",noEvents:"Keine anstehenden Termine",allEvTitle:"Alle Termine & Wiedervorlagen",delAllEvBtn:"🗑️ Alle löschen",allEvLabel:"📋 Alle",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1 Tag",snooze1w:"+1 Wo.",lblTheme:"Farb-Theme",lblSize:"Kachelgröße",lblLang:"Sprache",lblBg:"Hintergrundbild",bgUpload:"🖼️ Bild hochladen",bgKeep:"Hintergrund wählen...",bgNone:"Kein Bild (Standard-Theme)",bgGrad1:"Verlauf: Polarlicht",bgGrad2:"Verlauf: Abendrot",bgGrad3:"Verlauf: Tiefsee",lblBgDim:"Abdunklung",lblCardColors:"Kachel- & Widget-Farben (optional)",lblCardBg:"Hintergrund",lblCardTxt:"Text",lblAccCol:"Schaltflächen-Hintergrund",lblAccTxt:"Schaltflächen-Text",btnResetCol:"↺ Standard",tAuto:"🌓 Auto (System)",tDark:"🌙 Mitternacht (Dunkel)",tLight:"☀️ Tageslicht (Hell)",tNord:"🌌 Nordlicht (Aurora)",tForest:"🌲 Smaragd-Wald",tOcean:"🌊 Tiefsee-Ozean",tSunset:"🌅 Sonnenuntergang",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastell-Nacht",tAmber:"📟 Bernstein-Terminal",tPaper:"📜 Warmes Pergament",tOled:"🖤 OLED Schwarz",sSm:"Klein",sMd:"Mittel",sLg:"Groß",lblLoc:"Standort (Ortssuche, GPS oder Karte)",phLoc:"Stadt suchen (z.B. Dresden)...",weatherCfg:"Wetter-Datenquelle (klickbares Widget)",wpCustom:"Vorlage wählen...",wpSdr:"Lokales SDR-Wetter-Dashboard (:8074)",wpOff:"Wetter-Widget deaktivieren",phWApi:"Wetter API URL (JSON)",phUser:"Neuer Benutzername...",addUser:"+ Anlegen",searchUrl:"Suchmaschinen-Vorlage & URL",spCustom:"Suchmaschine wählen...",spSearx:"Lokale SearXNG-Instanz (:30053)",scanBtn:"🐳 Docker-Apps scannen",delAppsBtn:"🗑️ Alle Apps löschen",confirmDelApps:"Wirklich alle Apps vom Dashboard löschen? (Lesezeichen bleiben erhalten)",autoBtn:"✨ Apps neu erkennen",confirmAuto:"Alle bestehenden Apps löschen und laufende Docker-Apps automatisch mit Kategorien & Icons neu anlegen?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Letzte Messung:",confirmDel:"Wirklich löschen?",renamePrompt:"Neuer Name:",iconsAvail:"Icons in Datenbank"},
-  en:{search:"Search & Filter...",clearHist:"🗑️ Clear Search History",searchBtn:"Search",temp:"Temperature",hum:"Humidity",wind:"Wind",feels:"Feels like",rain:"Rain",cancel:"Cancel",save:"Save",settings:"Settings",brandTitle:"Dashboard Title & Icon",add:"+ Add",addCatBtn:"+ New Category",newCatPrompt:"Name of new category:",renCatPrompt:"Rename category:",itemTitle:"Edit Entry",kindApp:"App / Service",kindBm:"Bookmark",phCat:"Category",phName:"Name (auto-finds icon)",phIcon:"Search icon...",phSub:"Subtitle (optional)",phUrl:"URL or :Port",scopeAll:"Visible for all profiles",scopeMe:"Current profile only",tabLook:"🎨 Language & Design",tabWidgets:"🧩 Widgets & Search",tabWeather:"🌦️ Weather & Location",tabUsers:"👥 Users",tabAppsSys:"🐳 Apps & Backup",tabHelp:"ℹ️ Help & Info",aboutDesc:"Lightweight, self-hosted family & server dashboard for Docker and TrueNAS SCALE.",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",bmPrevTitle:"Lesezeichen prüfen & Kategorien anpassen",bmAllChk:"Alle auswählen",bmImpSel:"Ausgewählte importieren",bmImported:"Lesezeichen importiert:",lblBmBox:"Lesezeichen (Browser / Manager)",descBmBox:"Als HTML-Datei (bookmarks.html) importieren oder exportieren",bmExp:"📤 Export",bmImp:"📥 Import",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard Name & Icon (Emoji or icon:...)",showClk:"Clock & Date",showEvs:"Events & Alarms",showSt:"Status Dots",showGong:"Alarm Chime",showSearch:"Search bar",showWeather:"Weather widget",lblShortcuts:"⌨️ Keyboard shortcuts (empty = off)",scSearch:"Search:",scEdit:"Edit mode:",scEvent:"New event:",showSys:"System monitor (CPU/RAM)",showSys:"System monitor",sysCpu:"CPU Load",sysRam:"RAM",sysDisk:"Disk free",filterPh:"Filter tiles (Enter opens)...",repNone:"Once",repDay:"Daily",repWeek:"Weekly",repBiweek:"Biweekly",repMonth:"Monthly",repYear:"Yearly",addEvBtn:"+ Event / Alarm",evTitle:"New Event / Alarm",phEvName:"Title (e.g. Take out trash)...",noEvents:"No upcoming events",allEvTitle:"All Events & Reminders",delAllEvBtn:"🗑️ Delete All",allEvLabel:"📋 All",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1d",snooze1w:"+1w",lblTheme:"Color Theme",lblSize:"Tile Size",lblLang:"Language",lblBg:"Background Image",bgUpload:"🖼️ Upload Image",bgKeep:"Choose background...",bgNone:"No Image (Default Theme)",bgGrad1:"Gradient: Aurora",bgGrad2:"Gradient: Sunset",bgGrad3:"Gradient: Deep Sea",lblBgDim:"Dimming",lblCardColors:"Tile & Widget Colors (optional)",lblCardBg:"Background",lblCardTxt:"Text",lblAccCol:"Schaltflächen-Hintergrund",lblAccTxt:"Schaltflächen-Text",btnResetCol:"↺ Default",tAuto:"🌓 Auto (System)",tDark:"🌙 Midnight (Dark)",tLight:"☀️ Daylight (Light)",tNord:"🌌 Aurora (Nord)",tForest:"🌲 Emerald Forest",tOcean:"🌊 Deep Ocean",tSunset:"🌅 Sunset",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastel Night",tAmber:"📟 Amber Terminal",tPaper:"📜 Warm Paper",tOled:"🖤 OLED Black",sSm:"Small",sMd:"Medium",sLg:"Large",lblLoc:"Location (Search, GPS or Map)",phLoc:"Search city (e.g. Dresden)...",weatherCfg:"Weather Data Source (clickable widget)",wpCustom:"Choose preset...",wpSdr:"Local SDR Weather Dashboard (:8074)",wpOff:"Disable Weather Widget",phWApi:"Weather API URL (JSON)",phUser:"New username...",addUser:"+ Add",searchUrl:"Search Engine Preset & URL",spCustom:"Choose search engine...",spSearx:"Local SearXNG Instance (:30053)",scanBtn:"🐳 Scan Docker Apps",delAppsBtn:"🗑️ Delete All Apps",confirmDelApps:"Really delete all apps from the dashboard? (Bookmarks will remain)",autoBtn:"✨ Auto-Setup Apps",confirmAuto:"Reset all existing apps and automatically recreate running Docker apps with categories & icons?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Last reading:",confirmDel:"Really delete?",renamePrompt:"New name:",iconsAvail:"Icons in database"}
+  de:{search:"Suche & Filter...",clearHist:"🗑️ Suchverlauf löschen",searchBtn:"Suchen",temp:"Temperatur",hum:"Luftfeuchte",wind:"Wind",feels:"Gefühlt",rain:"Regen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",brandTitle:"Dashboard-Name & Symbol",add:"+ Neu",addCatBtn:"+ Neue Kategorie",newCatPrompt:"Name der neuen Kategorie:",renCatPrompt:"Kategorie umbenennen:",itemTitle:"Eintrag bearbeiten",kindApp:"App / Dienst",kindBm:"Lesezeichen",phCat:"Kategorie",phName:"Name (sucht automatisch Icon)",phIcon:"Icon suchen...",phSub:"Untertitel (optional)",phUrl:"URL oder :Port",scopeAll:"Für alle Profile sichtbar",scopeMe:"Nur für aktuelles Profil",tabLook:"🎨 Sprache & Design",tabWidgets:"🧩 Widgets & Suche",tabWeather:"🌦️ Wetter & Standort",tabUsers:"👥 Benutzer",tabAppsSys:"🐳 Apps & Backup",tabHelp:"ℹ️ Help & Info",aboutDesc:"Lightweight, self-hosted family & server dashboard for Docker and TrueNAS SCALE.",tabHelp:"ℹ️ Hilfe & Info",aboutDesc:"Leichtgewichtiges, selbstgehostetes Familien- & Server-Dashboard für Docker und TrueNAS SCALE.",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",bmPrevTitle:"Lesezeichen prüfen & Kategorien anpassen",bmAllChk:"Alle auswählen",bmImpSel:"Ausgewählte importieren",bmImported:"Lesezeichen importiert:",lblBmBox:"Lesezeichen (Browser / Manager)",descBmBox:"Als HTML-Datei (bookmarks.html) importieren oder exportieren",bmExp:"📤 Export",bmImp:"📥 Import",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard-Name & Symbol (Emoji oder icon:...)",showClk:"Uhr & Datum",showEvs:"Termine & Alarme",showSt:"Statuspunkte",showGong:"Alarm-Gong",showSearch:"Suchleiste",showWeather:"Wetter-Widget",lblShortcuts:"⌨️ Tastatur-Shortcuts (Taste/Kombi drücken, Entf = aus)",scSearch:"Suche:",scEdit:"Bearbeiten:",scEvent:"Neuer Termin:",showSys:"System-Monitor (CPU/RAM)",showSys:"System-Monitor",sysCpu:"CPU-Last",sysRam:"RAM",sysDisk:"Speicher frei",filterPh:"Kacheln filtern (Enter öffnet)...",repNone:"Einmalig",repDay:"Täglich",repWeek:"Wöchentlich",repBiweek:"Alle 2 Wochen",repMonth:"Monatlich",repYear:"Jährlich",addEvBtn:"+ Termin / Alarm",evTitle:"Neuer Termin / Alarm",phEvName:"Titel (z.B. Mülltonne rausstellen)...",noEvents:"Keine anstehenden Termine",allEvTitle:"Alle Termine & Wiedervorlagen",delAllEvBtn:"🗑️ Alle löschen",allEvLabel:"📋 Alle",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1 Tag",snooze1w:"+1 Wo.",lblTheme:"Farb-Theme",lblSize:"Kachelgröße",lblLang:"Sprache",lblBg:"Hintergrundbild",bgUpload:"🖼️ Bild hochladen",bgKeep:"Hintergrund wählen...",bgNone:"Kein Bild (Standard-Theme)",bgGrad1:"Verlauf: Polarlicht",bgGrad2:"Verlauf: Abendrot",bgGrad3:"Verlauf: Tiefsee",lblBgDim:"Abdunklung",lblCardColors:"Kachel- & Widget-Farben (optional)",lblCardBg:"Hintergrund",lblCardTxt:"Text",lblAccCol:"Schaltflächen-Hintergrund",lblAccTxt:"Schaltflächen-Text",btnResetCol:"↺ Standard",tAuto:"🌓 Auto (System)",tDark:"🌙 Mitternacht (Dunkel)",tLight:"☀️ Tageslicht (Hell)",tNord:"🌌 Nordlicht (Aurora)",tForest:"🌲 Smaragd-Wald",tOcean:"🌊 Tiefsee-Ozean",tSunset:"🌅 Sonnenuntergang",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastell-Nacht",tAmber:"📟 Bernstein-Terminal",tPaper:"📜 Warmes Pergament",tOled:"🖤 OLED Schwarz",sSm:"Klein",sMd:"Mittel",sLg:"Groß",lblLoc:"Standort (Ortssuche, GPS oder Karte)",phLoc:"Stadt suchen (z.B. Dresden)...",weatherCfg:"Wetter-Datenquelle (klickbares Widget)",wpCustom:"Vorlage wählen...",wpSdr:"Lokales SDR-Wetter-Dashboard (:8074)",wpOff:"Wetter-Widget deaktivieren",phWApi:"Wetter API URL (JSON)",phUser:"Neuer Benutzername...",addUser:"+ Anlegen",searchUrl:"Suchmaschinen-Vorlage & URL",spCustom:"Suchmaschine wählen...",spSearx:"Lokale SearXNG-Instanz (:30053)",scanBtn:"🐳 Docker-Apps scannen",delAppsBtn:"🗑️ Alle Apps löschen",confirmDelApps:"Wirklich alle Apps vom Dashboard löschen? (Lesezeichen bleiben erhalten)",autoBtn:"✨ Apps neu erkennen",confirmAuto:"Alle bestehenden Apps löschen und laufende Docker-Apps automatisch mit Kategorien & Icons neu anlegen?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Letzte Messung:",confirmDel:"Wirklich löschen?",renamePrompt:"Neuer Name:",iconsAvail:"Icons in Datenbank"},
+  en:{search:"Search & Filter...",clearHist:"🗑️ Clear Search History",searchBtn:"Search",temp:"Temperature",hum:"Humidity",wind:"Wind",feels:"Feels like",rain:"Rain",cancel:"Cancel",save:"Save",settings:"Settings",brandTitle:"Dashboard Title & Icon",add:"+ Add",addCatBtn:"+ New Category",newCatPrompt:"Name of new category:",renCatPrompt:"Rename category:",itemTitle:"Edit Entry",kindApp:"App / Service",kindBm:"Bookmark",phCat:"Category",phName:"Name (auto-finds icon)",phIcon:"Search icon...",phSub:"Subtitle (optional)",phUrl:"URL or :Port",scopeAll:"Visible for all profiles",scopeMe:"Current profile only",tabLook:"🎨 Language & Design",tabWidgets:"🧩 Widgets & Search",tabWeather:"🌦️ Weather & Location",tabUsers:"👥 Users",tabAppsSys:"🐳 Apps & Backup",tabHelp:"ℹ️ Help & Info",aboutDesc:"Lightweight, self-hosted family & server dashboard for Docker and TrueNAS SCALE.",lblDockerBox:"Docker-Container erkennen",descDockerBox:"Laufende Apps scannen, importieren oder zurücksetzen",bmPrevTitle:"Lesezeichen prüfen & Kategorien anpassen",bmAllChk:"Alle auswählen",bmImpSel:"Ausgewählte importieren",bmImported:"Lesezeichen importiert:",lblBmBox:"Lesezeichen (Browser / Manager)",descBmBox:"Als HTML-Datei (bookmarks.html) importieren oder exportieren",bmExp:"📤 Export",bmImp:"📥 Import",lblBackupBox:"Datensicherung (SQLite)",descBackupBox:"Komplette Konfiguration sichern oder wiederherstellen",lblBrand:"Dashboard Name & Icon (Emoji or icon:...)",showClk:"Clock & Date",showEvs:"Events & Alarms",showSt:"Status Dots",showGong:"Alarm Chime",showSearch:"Search bar",showWeather:"Weather widget",lblShortcuts:"⌨️ Keyboard shortcuts (press key/combo, Del = off)",scSearch:"Search:",scEdit:"Edit mode:",scEvent:"New event:",showSys:"System monitor (CPU/RAM)",showSys:"System monitor",sysCpu:"CPU Load",sysRam:"RAM",sysDisk:"Disk free",filterPh:"Filter tiles (Enter opens)...",repNone:"Once",repDay:"Daily",repWeek:"Weekly",repBiweek:"Biweekly",repMonth:"Monthly",repYear:"Yearly",addEvBtn:"+ Event / Alarm",evTitle:"New Event / Alarm",phEvName:"Title (e.g. Take out trash)...",noEvents:"No upcoming events",allEvTitle:"All Events & Reminders",delAllEvBtn:"🗑️ Delete All",allEvLabel:"📋 All",snooze15:"+15m",snooze1h:"+1h",snooze1d:"+1d",snooze1w:"+1w",lblTheme:"Color Theme",lblSize:"Tile Size",lblLang:"Language",lblBg:"Background Image",bgUpload:"🖼️ Upload Image",bgKeep:"Choose background...",bgNone:"No Image (Default Theme)",bgGrad1:"Gradient: Aurora",bgGrad2:"Gradient: Sunset",bgGrad3:"Gradient: Deep Sea",lblBgDim:"Dimming",lblCardColors:"Tile & Widget Colors (optional)",lblCardBg:"Background",lblCardTxt:"Text",lblAccCol:"Schaltflächen-Hintergrund",lblAccTxt:"Schaltflächen-Text",btnResetCol:"↺ Default",tAuto:"🌓 Auto (System)",tDark:"🌙 Midnight (Dark)",tLight:"☀️ Daylight (Light)",tNord:"🌌 Aurora (Nord)",tForest:"🌲 Emerald Forest",tOcean:"🌊 Deep Ocean",tSunset:"🌅 Sunset",tCyber:"⚡ Cyberpunk Neon",tDracula:"🧛 Dracula",tCat:"🐱 Pastel Night",tAmber:"📟 Amber Terminal",tPaper:"📜 Warm Paper",tOled:"🖤 OLED Black",sSm:"Small",sMd:"Medium",sLg:"Large",lblLoc:"Location (Search, GPS or Map)",phLoc:"Search city (e.g. Dresden)...",weatherCfg:"Weather Data Source (clickable widget)",wpCustom:"Choose preset...",wpSdr:"Local SDR Weather Dashboard (:8074)",wpOff:"Disable Weather Widget",phWApi:"Weather API URL (JSON)",phUser:"New username...",addUser:"+ Add",searchUrl:"Search Engine Preset & URL",spCustom:"Choose search engine...",spSearx:"Local SearXNG Instance (:30053)",scanBtn:"🐳 Scan Docker Apps",delAppsBtn:"🗑️ Delete All Apps",confirmDelApps:"Really delete all apps from the dashboard? (Bookmarks will remain)",autoBtn:"✨ Auto-Setup Apps",confirmAuto:"Reset all existing apps and automatically recreate running Docker apps with categories & icons?",backup:"💾 ZIP Backup",restore:"📂 Restore",lastMeas:"Last reading:",confirmDel:"Really delete?",renamePrompt:"New name:",iconsAvail:"Icons in database"}
 };
 const CAT_EN={"Lesezeichen":"Bookmarks","Wetter & Funk":"Weather & Radio","Cloud & Medien":"Cloud & Media","3D & Tools":"3D & Tools","System":"System","Smart Home":"Smart Home"};
 const EMOJIS=["🌦️","📻","📡","📟","🧊","🖨️","🏠","⚙️","🌐","🔐","📁","🎬","📰","💻","▶️","🔍","🛠️","📊","🚀","⭐"];
@@ -453,7 +552,7 @@ async function load(){
   applyTheme(themeSel.value);applyCardColors(S.profile.card_bg,S.profile.card_txt);
   if(S.profile.card_bg)cBgPick.value=S.profile.card_bg;if(S.profile.card_txt)cTxtPick.value=S.profile.card_txt;
   applyBg(S.profile.bg_image,bgDim.value);setAccColor(S.profile.accent_col||"",S.profile.accent_txt||"");if(S.profile.accent_col&&typeof cAccPick!=="undefined")cAccPick.value=S.profile.accent_col;if(S.profile.accent_txt&&typeof cAccTxtPick!=="undefined")cAccTxtPick.value=S.profile.accent_txt;applySize(sizeSel.value);applyLang(langSel.value);
-  renderUsers();renderEvents();render();if(!window._topDndInit){window._topDndInit=1;initTopWidgetDnd();}
+  renderUsers();renderEvents();render();applyTopWidgetOrder();if(!window._topDndInit){window._topDndInit=1;initTopWidgetDnd();}
 }
 function tickClock(){const now=new Date(),l=(S&&S.profile.lang)==="en"?"en-US":"de-DE";clkTime.textContent=now.toLocaleTimeString(l);clkDate.textContent=now.toLocaleDateString(l,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
 setInterval(tickClock,1000);tickClock();
@@ -477,7 +576,11 @@ async function addEvent(){if(!evName.value.trim()||!evDt.value)return;await fetc
 async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});load()}
 async function saveBrand(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({dash_title:sDashTitle.value||"Home Dashboard",dash_icon:sDashIco.value||"🏠",show_clock:chkClock.checked?"1":"0",show_events:chkEvents.checked?"1":"0",show_status:chkStatus.checked?"1":"0",alarm_sound:chkGong.checked?"1":"0"})});load()}
 async function testNtfy(){if(typeof chkGong!=="undefined"&&chkGong.checked)playGong();const r=await fetch("/api/ntfy/test",{method:"POST",body:JSON.stringify({url:sNtfy.value})});const res=await r.json();alert(r.ok?"Push erfolgreich gesendet!":"Fehler: "+(res.error||r.status))}
-function renderUsers(){userList.innerHTML=S.profiles.map(p=>'<div class="urow"><span style="display:flex;align-items:center;gap:8px">'+renderAvHtml(p.avatar)+'<b>'+p.name+'</b></span><div class="row"><label title="Foto"><button type="button" onclick="this.nextElementSibling.click()">📷</button><input type="file" accept="image/*" hidden onchange="uploadMedia(\'avatar\','+p.id+',this)"></label><button type="button" onclick="openAvPicker('+p.id+')" title="Emoji">😊</button><button type="button" onclick="renProf('+p.id+',\''+p.name+'\')">✏️</button>'+(p.id===1?'':'<button type="button" onclick="delProf('+p.id+')" style="color:#ef4444">✕</button>')+'</div></div>').join("")}
+function renderUsers(){
+  const visProfs=S.profiles.filter(p=>!p.hidden||p.id===S.profile.id);
+  profSel.innerHTML=visProfs.map(p=>`<option value="${p.id}"${p.id===S.profile.id?" selected":""}>${esc(p.name)}</option>`).join("");
+  userList.innerHTML=S.profiles.map(p=>`<div class="urow"><div class="row" style="gap:8px"><span class="av-img">${renderAvHtml(p.avatar)}</span><span>${esc(p.name)}</span>${p.hidden?'<span style="font-size:.72rem;color:var(--mut)">(ausgeblendet)</span>':''}</div><div class="row" style="gap:4px"><label><button type="button" title="Avatar" onclick="this.nextElementSibling.click()">🖼️</button><input type="file" accept="image/*" hidden onchange="uploadMedia('avatar',${p.id},this)"></label><button title="Ein-/Ausblenden" onclick="toggleUserVis(${p.id},${p.hidden?0:1})">${p.hidden?"🙈":"👁️"}</button>${p.id!==1?`<button title="PIN-Schutz" onclick="openPinSetup(${p.id},${p.has_pin?1:0},'${esc(p.name)}')">${p.has_pin?"🔒":"🔓"}</button>`:""}<button onclick="renUser(${p.id},'${esc(p.name)}')">✏️</button>${p.id!==1?`<button onclick="delUser(${p.id})">🗑️</button>`:""}</div></div>`).join("");
+}
 function render(){
   const hid=JSON.parse(S.profile.hidden_ids||"[]"),ord=JSON.parse(S.profile.order_ids||"[]");
   const items=[...S.items].sort((a,b)=>(ord.indexOf(a.id)===-1?999:ord.indexOf(a.id))-(ord.indexOf(b.id)===-1?999:ord.indexOf(b.id)));
