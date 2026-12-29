@@ -66,7 +66,7 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
   <div><div class="mv" id="wf">-- °C</div><div class="ml" data-i18n="feels"></div></div>
   <div><div class="mv" id="wr">-- mm</div><div class="ml" data-i18n="rain"></div></div>
 </div><div style="font-size:.82rem;color:var(--mut)"><div id="wfc">...</div><div id="wts" style="font-size:.7rem;margin-top:2px"></div></div></div>
-<div class="clk-box" id="sysBox" style="min-width:210px;cursor:default">
+<div class="clk-box" id="sysBox" draggable="true" style="min-width:210px;cursor:default">
   <div style="display:flex;justify-content:space-between;gap:12px;font-size:.82rem"><span class="ml" data-i18n="sysCpu"></span><b class="mv" style="font-size:.88rem" id="sysCpuVal">-- %</b></div>
   <div style="display:flex;justify-content:space-between;gap:12px;font-size:.82rem;margin-top:3px"><span class="ml" data-i18n="sysRam"></span><b class="mv" style="font-size:.88rem" id="sysRamVal">-- / -- GB</b></div>
   <div style="display:flex;justify-content:space-between;gap:12px;font-size:.82rem;margin-top:3px"><span class="ml" data-i18n="sysDisk"></span><b class="mv" style="font-size:.88rem" id="sysDiskVal">-- GB frei</b></div>
@@ -113,7 +113,7 @@ body button.pri,body .tab.active{background:var(--acc)!important;border-color:va
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkClock"> <span data-i18n="showClk"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkEvents"> <span data-i18n="showEvs"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkStatus"> <span data-i18n="showSt"></span></label>
-      <div class="row" style="justify-content:space-between"><label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkGong"> <span data-i18n="showGong"></span></label><button type="button" onclick="playGong()" style="padding:3px 8px;font-size:.78rem">🔔 Test</button></div>
+      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkGong"> <span data-i18n="showGong"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkSearch"> <span data-i18n="showSearch"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkWeather"> <span data-i18n="showWeather"></span></label>
       <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkSys"> <span data-i18n="showSys"></span></label>
@@ -345,7 +345,20 @@ function setAccColor(hex,customTxt){
 function applyTheme(t){if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{if(S&&S.profile.theme==="auto")applyTheme("auto")});
 function applyCardColors(bg,tx){const r=document.documentElement.style;if(bg){r.setProperty("--tile-bg",bg);r.setProperty("--tile-hov",bg);}else{r.removeProperty("--tile-bg");r.removeProperty("--tile-hov");}if(tx)r.setProperty("--tile-txt",tx);else r.removeProperty("--tile-txt")}
-async function resetCardColors(){setAccColor("","");cAccPick.value="#64748b";cAccTxtPick.value="#f8fafc";setPref("card_bg","").then(()=>setPref("card_txt","")).then(()=>setPref("accent_col","")).then(()=>setPref("accent_txt",""));}
+async function resetCardColors(){
+  setAccColor("","");
+  document.documentElement.style.removeProperty("--tile-bg");
+  document.documentElement.style.removeProperty("--tile-txt");
+  setTimeout(()=>{
+    const cs=getComputedStyle(document.body);
+    const toHex=c=>{if(!c||!c.startsWith("rgb"))return c||"#1e293b";const m=c.match(/\d+/g);return "#"+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,"0")).join("");};
+    if(typeof cBgPick!=="undefined")cBgPick.value=toHex(cs.getPropertyValue("--card").trim());
+    if(typeof cTxtPick!=="undefined")cTxtPick.value=toHex(cs.getPropertyValue("--txt").trim());
+    if(typeof cAccPick!=="undefined")cAccPick.value=toHex(cs.getPropertyValue("--acc").trim());
+    if(typeof cAccTxtPick!=="undefined")cAccTxtPick.value="#f8fafc";
+  },30);
+  setPref("card_bg","").then(()=>setPref("card_txt","")).then(()=>setPref("accent_col","")).then(()=>setPref("accent_txt",""));
+}
 function applyBg(bg,dim){const a=parseFloat(dim||"0.75"),isImg=bg&&!bg.startsWith("linear-gradient");bgDimRow.style.display=isImg?"flex":"none";if(!bg){document.body.classList.remove("has-bg");document.body.style.backgroundImage="";return;}document.body.classList.add("has-bg");document.body.style.backgroundImage=isImg?`linear-gradient(rgba(10,15,28,${a}),rgba(10,15,28,${a})),url('${bg}')`:bg}
 function setBgPreset(v){if(v==="keep")return;const m={none:"",grad1:"linear-gradient(135deg,#0b192c 0%,#134e4a 50%,#1e1b4b 100%)",grad2:"linear-gradient(135deg,#1c1427 0%,#701a75 50%,#9a3412 100%)",grad3:"linear-gradient(135deg,#020617 0%,#0c4a6e 50%,#1e293b 100%)"};setPref("bg_image",m[v]||"")}
 function renderAvHtml(av){return av&&av.startsWith("/")?'<img class="av-img" src="'+av+'">':'<span class="av-img">'+(av||"👤")+'</span>'}
@@ -390,7 +403,7 @@ function openEvMod(){const now=new Date(Date.now()+3600000);evDt.value=now.toISO
 async function addEvent(){if(!evName.value.trim()||!evDt.value)return;await fetch("/api/events",{method:"POST",body:JSON.stringify({title:evName.value,event_dt:evDt.value,repeat:evRep.value,notify_ntfy:evNtfy.checked})});closeMod("evMod");load()}
 async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});load()}
 async function saveBrand(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({dash_title:sDashTitle.value||"Home Dashboard",dash_icon:sDashIco.value||"🏠",show_clock:chkClock.checked?"1":"0",show_events:chkEvents.checked?"1":"0",show_status:chkStatus.checked?"1":"0",alarm_sound:chkGong.checked?"1":"0"})});load()}
-async function testNtfy(){const r=await fetch("/api/ntfy/test",{method:"POST",body:JSON.stringify({url:sNtfy.value})});const res=await r.json();alert(r.ok?"Push erfolgreich gesendet!":"Fehler: "+(res.error||r.status))}
+async function testNtfy(){if(typeof chkGong!=="undefined"&&chkGong.checked)playGong();const r=await fetch("/api/ntfy/test",{method:"POST",body:JSON.stringify({url:sNtfy.value})});const res=await r.json();alert(r.ok?"Push erfolgreich gesendet!":"Fehler: "+(res.error||r.status))}
 function renderUsers(){userList.innerHTML=S.profiles.map(p=>'<div class="urow"><span style="display:flex;align-items:center;gap:8px">'+renderAvHtml(p.avatar)+'<b>'+p.name+'</b></span><div class="row"><label title="Foto"><button type="button" onclick="this.nextElementSibling.click()">📷</button><input type="file" accept="image/*" hidden onchange="uploadMedia(\'avatar\','+p.id+',this)"></label><button type="button" onclick="openAvPicker('+p.id+')" title="Emoji">😊</button><button type="button" onclick="renProf('+p.id+',\''+p.name+'\')">✏️</button>'+(p.id===1?'':'<button type="button" onclick="delProf('+p.id+')" style="color:#ef4444">✕</button>')+'</div></div>').join("")}
 function render(){
   const hid=JSON.parse(S.profile.hidden_ids||"[]"),ord=JSON.parse(S.profile.order_ids||"[]");
