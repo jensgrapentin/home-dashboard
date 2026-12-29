@@ -569,7 +569,7 @@ function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.st
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 async function load(){
   S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.host_ip)SERVER_IP=S.host_ip;
-  if(S.profile&&S.profile.has_pin&&!getUnlocked()[S.profile.id]){
+  const _cp=(S.profiles||[]).find(x=>Number(x.id)===Number(S.profile&&S.profile.id))||S.profile;if(_cp&&_cp.has_pin&&!getUnlocked()[_cp.id]){
     const lockedId=S.profile.id,lockedName=S.profile.name;
     localStorage.setItem("hd_pid","1");
     await load();
