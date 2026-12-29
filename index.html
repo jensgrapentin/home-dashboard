@@ -477,6 +477,7 @@ async function setAvEmoji(pid,e){avPicker.style.display="none";await fetch("/api
 function applySize(sz){document.body.className=(document.body.classList.contains("has-bg")?"has-bg ":"")+"size-"+(sz||"md")}
 function applyLang(l){renderHelpGuide();const d=I18N[l]||I18N.de;document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=d[e.dataset.i18n]||"");document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=d[e.dataset.ph]||"");q.placeholder=d.search;if(lastW)renderWeather(lastW)}
 function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.startsWith(":"))return "http://"+getHost()+u;if(u.startsWith("https://:"))return "https://"+getHost()+u.slice(8);if(!u.startsWith("http://")&&!u.startsWith("https://"))return(/^(127\.|192\.168\.|10\.|172\.|localhost)/.test(u)?"http://":"https://")+u;return u}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 async function load(){
   S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.host_ip)SERVER_IP=S.host_ip;
   profSel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+p.name+'</option>').join("");
