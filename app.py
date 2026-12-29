@@ -350,6 +350,14 @@ async def move_item(iid: int, req: Request):
         cleanup_empty_categories(c)
     c.commit(); c.close(); return {"ok": True}
 
+@app.delete("/api/items/apps")
+def del_all_apps():
+    c = db()
+    c.execute("DELETE FROM items WHERE kind='app'")
+    cleanup_empty_categories(c)
+    c.commit(); c.close()
+    return {"ok": True}
+
 @app.delete("/api/items/{iid}")
 def del_item(iid: int):
     c = db(); c.execute("DELETE FROM items WHERE id=?", (iid,)); cleanup_empty_categories(c); c.commit(); c.close(); return {"ok": True}
