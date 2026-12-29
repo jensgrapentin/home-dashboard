@@ -79,7 +79,7 @@ body.edit .top-widgets > *{border-style:dashed;border-color:var(--acc)}
 [data-theme="batcave"]{--bg:#0d0d0f;--card:#18181b;--txt:#fafafa;--mut:#a1a1aa;--acc:#facc15;--brd:#27272a;--hov:#27272a}
 #searchBox{max-width:none!important}
 .ev-row-zone{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px;min-height:12px}
-body.edit .ev-row-zone:empty{min-height:38px;border:1px dashed var(--brd);border-radius:10px}
+body.edit .ev-row-zone:empty{min-height:46px;border:2px dashed var(--acc);border-radius:10px;align-items:center;justify-content:center}body.edit .ev-row-zone:empty::after{content:"📅 Termin- oder Suchleiste hier ablegen";color:var(--acc);font-size:.82rem}
 </style></head><body>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -122,9 +122,10 @@ body.edit .ev-row-zone:empty{min-height:38px;border:1px dashed var(--brd);border
     <div id="sysItemTmp">
       <div style="display:flex;justify-content:space-between;font-size:.78rem"><span class="ml">🌡️ Temp</span><b class="mv" style="font-size:.82rem" id="sysTmpVal">-- °C</b></div>
       <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
+<div class="ev-row-zone" id="evRowZone"><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button class="pri" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div>
     </div>
   </div>
-</div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button class="pri" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div>
+</div></div>
 </div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 
 <div id="sections"></div>
@@ -865,7 +866,7 @@ function initUnifiedWidgetDnd(){
   const allBoxes=[document.getElementById("searchBox"),document.getElementById("clkBox"),document.getElementById("wBar"),document.getElementById("sysBox"),document.getElementById("evBar")].filter(Boolean);
 
   // Gespeicherte Container-Ziele wiederherstellen
-  const locs=JSON.parse(localStorage.getItem("widget_zones")||"{}");
+  const locs=JSON.parse(localStorage.getItem("widget_zones")||"{}");if(locs.evBar==="widgets"&&!localStorage.getItem("ev_zone_migrated")){delete locs.evBar;localStorage.setItem("widget_zones",JSON.stringify(locs));localStorage.setItem("ev_zone_migrated","1");}
   allBoxes.forEach(b=>{
     if(locs[b.id]==="header"&&hdr){const act=hdr.querySelector(".top-actions");if(act)hdr.insertBefore(b,act);}
     else if(locs[b.id]==="widgets"&&bar){bar.appendChild(b);}
