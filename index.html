@@ -250,8 +250,13 @@ async function doBmImport(inp){
     const chk=document.createElement("input");chk.type="checkbox";chk.className="bm-chk";chk.dataset.idx=idx;chk.checked=!b.exists;
     const ico=document.createElement("span");ico.className="ico";ico.style.cssText="width:22px;height:22px;font-size:1rem";ico.innerHTML=renderIcoHtml(b.icon);
     const tInp=document.createElement("input");tInp.value=b.title;tInp.style.cssText="flex:1;padding:5px 8px;font-size:.83rem";tInp.onchange=()=>BM_PREVIEW[idx].title=tInp.value;
-    const cInp=document.createElement("input");cInp.setAttribute("list","catDatalist");cInp.value=b.category;cInp.style.cssText="width:165px;padding:5px 8px;font-size:.83rem";cInp.onchange=()=>BM_PREVIEW[idx].category=cInp.value;
-    row.append(chk,ico,tInp,cInp);
+    const cSel=document.createElement("select");cSel.style.cssText="width:155px;padding:5px 6px;font-size:.82rem";
+    const allC=getCatOptions(BM_PREVIEW.map(x=>x.category));
+    allC.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;if(c===b.category)o.selected=true;cSel.append(o);});
+    const cInp=document.createElement("input");cInp.value=b.category;cInp.style.cssText="width:130px;padding:5px 8px;font-size:.82rem";
+    cSel.onchange=()=>{cInp.value=cSel.value;BM_PREVIEW[idx].category=cSel.value;};
+    cInp.onchange=()=>{BM_PREVIEW[idx].category=cInp.value;};
+    row.append(chk,ico,tInp,cSel,cInp);
     if(b.exists){const m=document.createElement("span");m.style.cssText="color:var(--mut);font-size:.75rem";m.textContent="✓";row.append(m);}
     bmPrevList.append(row);
   });
