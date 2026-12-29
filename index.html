@@ -332,7 +332,7 @@ async function load(){
   if(S.profile.card_bg)cBgPick.value=S.profile.card_bg;if(S.profile.card_txt)cTxtPick.value=S.profile.card_txt;
   applyBg(S.profile.bg_image,bgDim.value);applySize(sizeSel.value);applyLang(langSel.value);
   renderUsers();renderEvents();render();
-}
+}if(p.accent_col){document.documentElement.style.setProperty("--acc",p.accent_col);if(typeof cAccPick!=="undefined")cAccPick.value=p.accent_col;}else{document.documentElement.style.removeProperty("--acc");}
 function tickClock(){const now=new Date(),l=(S&&S.profile.lang)==="en"?"en-US":"de-DE";clkTime.textContent=now.toLocaleTimeString(l);clkDate.textContent=now.toLocaleDateString(l,{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
 setInterval(tickClock,1000);tickClock();
 function renderEvents(){
