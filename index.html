@@ -94,7 +94,8 @@ html[style*='--tile-txt'] #clkTime,html[style*='--tile-txt'] #clkDate,html[style
       <div><div class="lbl" data-i18n="lblLang" style="margin-bottom:4px"></div><select id="langSel" style="width:100%" onchange="setPref('lang',this.value)"><option value="de">Deutsch</option><option value="en">English</option></select></div>
     </div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblBg"></div><div class="row" style="justify-content:space-between"><label><button type="button" onclick="bgFile.click()" data-i18n="bgUpload"></button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadMedia('bg',S.profile.id,this)"></label><select id="bgPreset" onchange="setBgPreset(this.value)" style="flex:1"><option value="keep" data-i18n="bgKeep"></option><option value="none" data-i18n="bgNone"></option><option value="grad1" data-i18n="bgGrad1"></option><option value="grad2" data-i18n="bgGrad2"></option><option value="grad3" data-i18n="bgGrad3"></option></select></div><div class="row" id="bgDimRow" style="justify-content:space-between;display:none"><span class="lbl" data-i18n="lblBgDim"></span><input type="range" id="bgDim" min="0.2" max="0.95" step="0.05" style="flex:1" oninput="setPref('bg_dim',this.value)"></div></div>
-    <div class="sbox"><div class="lbl" data-i18n="lblCardColors"></div><div class="row" style="justify-content:space-between"><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardBg"></span><input type="color" id="cBgPick" value="#1e293b" style="padding:2px;width:44px;height:30px" onchange="setPref('card_bg',this.value)"></label><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardTxt"></span><input type="color" id="cTxtPick" value="#f1f5f9" style="padding:2px;width:44px;height:30px" onchange="setPref('card_txt',this.value)"></label><button type="button" onclick="resetCardColors()" data-i18n="btnResetCol"></button></div></div>
+    <div class="sbox"><div class="lbl" data-i18n="lblCardColors"></div><div class="row" style="justify-content:space-between"><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardBg"></span><input type="color" id="cBgPick" value="#1e293b" style="padding:2px;width:44px;height:30px" onchange="setPref('card_bg',this.value)"></label><label class="row" style="gap:6px"><span class="lbl" data-i18n="lblCardTxt"></span><input type="color" id="cTxtPick" value="#f1f5f9" style="padding:2px;width:44px;height:30px" onchange="setPref('card_txt',this.value)"></label>
+        <label class="row" style="gap:6px"><span class="lbl" data-i18n="lblAccCol"></span><input type="color" id="cAccPick" value="#38bdf8" style="padding:2px;width:44px;height:30px" onchange="setPref('accent_col',this.value)"></label><button type="button" onclick="resetCardColors()" data-i18n="btnResetCol"></button></div></div>
   </div>
   <div class="tpane" id="tWid">
     <div class="sbox"><div class="g2">
@@ -142,9 +143,11 @@ html[style*='--tile-txt'] #clkTime,html[style*='--tile-txt'] #clkDate,html[style
   <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
   <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
 </div></div>
-<div class="modal" id="brandMod"><div class="mbox" style="width:430px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="lblBrand"></h3><button onclick="closeMod('brandMod')">✕</button></div>
-  <div class="row"><input id="sDashIco" style="width:120px" placeholder="🏠 / icon:..."><input id="sDashTitle" style="flex:1" placeholder="Home Dashboard"></div>
+<div class="modal" id="brandMod"><div class="mbox" style="width:520px;min-height:380px">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="brandTitle"></h3><button onclick="closeMod('brandMod')">✕</button></div>
+  <div class="row"><input id="sDashIco" style="width:130px" placeholder="🏠 oder icon:..."><label><button type="button" onclick="brandFile.click()" data-i18n="bgUpload"></button><input type="file" id="brandFile" accept="image/*" hidden onchange="uploadBrandLogo(this)"></label><input id="sDashTitle" style="flex:1" placeholder="Dashboard Name"></div>
+  <input id="brandIcoSearch" data-ph="phIco" oninput="filterBrandIcons()">
+  <div class="icogrid" id="brandIcoGrid"></div>
   <div class="row"><button onclick="closeMod('brandMod')" data-i18n="cancel"></button><button class="pri" onclick="saveBrand();closeMod('brandMod')" data-i18n="save"></button></div>
 </div></div>
 <div class="modal" id="allEvMod"><div class="mbox" style="width:620px;min-height:340px">
@@ -424,7 +427,9 @@ document.querySelectorAll(".drag-hdr").forEach(h=>{const box=h.parentElement;let
 function closeMod(id){const m=document.getElementById(id);m.classList.remove("open");const b=m.querySelector(".mbox");if(b){b.style.transform="";b.dataset.dx=0;b.dataset.dy=0}}
 
 let lastAlarmKey="";
-function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40)}
+async function openBrandMod(){brandMod.classList.add("open");setTimeout(()=>sDashTitle.focus(),40);await ensureIcons();filterBrandIcons();}
+function filterBrandIcons(){const q=(brandIcoSearch.value||"").trim().toLowerCase();const list=q?ALL_ICONS.filter(x=>x.includes(q)).slice(0,120):ALL_ICONS.slice(0,120);brandIcoGrid.innerHTML=list.map(n=>'<div class="icobtn" title="'+n+'" onclick="sDashIco.value=\'icon:'+n+'\'"><img src="/api/icon/'+n+'" loading="lazy"></div>').join("");}
+
 function getHist(){try{return JSON.parse(localStorage.getItem("hd_shist")||"[]")}catch(e){return []}}
 function saveHistTerm(t){if(!t||t.startsWith("@"))return;let h=getHist().filter(x=>x!==t);h.unshift(t);localStorage.setItem("hd_shist",JSON.stringify(h.slice(0,12)))}
 function delHistTerm(e,t){e.stopPropagation();localStorage.setItem("hd_shist",JSON.stringify(getHist().filter(x=>x!==t)));showHist()}
