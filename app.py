@@ -346,6 +346,10 @@ async def set_profile_pin(pid: int, req: Request):
     old_pin = (d.get("old_pin") or "").strip()
     new_pin = (d.get("new_pin") or "").strip()
     c = db()
+    try:
+        c.execute("ALTER TABLE profiles ADD COLUMN pin_hash TEXT DEFAULT ''")
+    except Exception:
+        pass
     row = c.execute("SELECT pin_hash FROM profiles WHERE id=?", (pid,)).fetchone()
     if not row:
         c.close(); raise HTTPException(404)
@@ -359,6 +363,10 @@ async def unlock_profile(pid: int, req: Request):
     d = await req.json()
     pin = (d.get("pin") or "").strip()
     c = db()
+    try:
+        c.execute("ALTER TABLE profiles ADD COLUMN pin_hash TEXT DEFAULT ''")
+    except Exception:
+        pass
     row = c.execute("SELECT pin_hash FROM profiles WHERE id=?", (pid,)).fetchone()
     c.close()
     if not row: raise HTTPException(404)
