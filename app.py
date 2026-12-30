@@ -698,6 +698,9 @@ async def docker_scan():
             u = npm_map.get(port) or (f"http://{hip}:{port}" if hip else f":{port}")
             t = cln.capitalize()
             found.append({"name": t, "slug": SLUG_ALIASES.get(cln.lower(), cln.lower()), "port": port, "url": u, "category": guess_category(t, "System"), "exists": any(u in e or f":{port}" in e for e in ex)})
+        if any(((ct.get("Names") or [""])[0]).lstrip("/").startswith("ix-") for ct in cts):
+            tn_u = f"http://{hip}" if hip else "http://"
+            found.insert(0, {"name": "TrueNAS SCALE", "slug": "truenas", "port": 80, "url": tn_u, "category": "System", "exists": any(tn_u == e.rstrip("/") or "truenas" in e.lower() for e in ex)})
         return {"apps": found, "host_ip": hip}
     except Exception as e:
         return {"error": str(e)}
