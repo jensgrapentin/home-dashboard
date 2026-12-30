@@ -287,10 +287,20 @@ def get_sysinfo():
         pass
     disk_free_gb, disk_tot_gb, disk_pct = 0.0, 0.0, 0
     try:
-        du = shutil.disk_usage("/data")
-        disk_free_gb = round(du.free / (1024**3), 1)
-        disk_tot_gb = round(du.total / (1024**3), 1)
-        disk_pct = round((du.used / du.total) * 100) if du.total else 0
+        ps = "/data/pool_stats.txt"
+        if os.path.isfile(ps):
+            parts = open(ps).read().split()
+            if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+                u_b, a_b = int(parts[0]), int(parts[1])
+                t_b = u_b + a_b
+                disk_free_gb = round(a_b / (1024**3), 2)
+                disk_tot_gb = round(t_b / (1024**3), 2)
+                disk_pct = round((u_b / t_b) * 100, 1) if t_b else 0
+        if not disk_tot_gb:
+            du = shutil.disk_usage("/data")
+            disk_free_gb = round(du.free / (1024**3), 2)
+            disk_tot_gb = round(du.total / (1024**3), 2)
+            disk_pct = round((du.used / du.total) * 100, 1) if du.total else 0
     except Exception:
         pass
     uptime_str = "-"
@@ -361,6 +371,40 @@ def delete_background(fname: str):
     c.execute("UPDATE profiles SET bg_image='' WHERE bg_image=?", (f"/uploads/{safe}",))
     c.commit(); c.close()
     return {"ok": True}
+
+@app.post("/api/host/{action}")
+def host_power(action: str):
+    if action not in ("reboot", "shutdown"):
+        raise HTTPException(400, "Invalid action")
+    cmd = "reboot" if action == "reboot" else "shutdown -h now"
+    try:
+        import urllib.request
+        # Privilegierten Einmal-Container über Docker-Socket starten, der nsenter auf PID 1 ausführt
+        payload = json.dumps({
+            "Image": "alpine:latest",
+            "Cmd": ["nsenter", "--target", "1", "--mount", "--uts", "--ipc", "--net", "--pid", "--", "sh", "-c", f"sleep 2 && {cmd}"],
+            "HostConfig": {"Privileged": True, "PidMode": "host", "AutoRemove": True}
+        }).encode()
+        # Fallback: falls alpine:latest nicht lokal liegt, Image des eigenen Containers verwenden
+        info = json.loads(docker_api("/containers/home-dashboard/json"))
+        img = info.get("Config", {}).get("Image", "alpine:latest")
+        payload = json.dumps({
+            "Image": img,
+            "Cmd": ["nsenter", "--target", "1", "--mount", "--uts", "--ipc", "--net", "--pid", "--", "sh", "-c", f"sleep 2 && {cmd}"],
+            "HostConfig": {"Privileged": True, "PidMode": "host", "AutoRemove": True}
+        }).encode()
+        conn = http.client.HTTPConnection("localhost")
+        conn.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        conn.sock.connect("/var/run/docker.sock")
+        conn.request("POST", "/containers/create", body=payload, headers={"Content-Type": "application/json"})
+        res = json.loads(conn.getresponse().read().decode())
+        cid = res.get("Id")
+        if cid:
+            conn.request("POST", f"/containers/{cid}/start")
+            conn.getresponse().read()
+        return {"ok": True}
+    except Exception as e:
+        raise HTTPException(500, str(e))
 
 @app.get("/api/about")
 def about_info():
