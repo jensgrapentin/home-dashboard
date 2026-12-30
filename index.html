@@ -992,11 +992,11 @@ async function refreshUploadedBgs(){
 }
 function updDelBgBtn(){
   if(typeof delBgBtn==="undefined"||typeof bgPreset==="undefined")return;
-  const cur=(bgPreset.value&&bgPreset.value.startsWith("/uploads/"))?bgPreset.value:(S&&S.profile&&S.profile.bg_image&&S.profile.bg_image.startsWith("/uploads/")?S.profile.bg_image:"");
-  delBgBtn.style.display=cur?"inline-block":"none";
+  const hasAny=bgPreset.querySelectorAll("option[data-up='1']").length>0||(S&&S.profile&&S.profile.bg_image&&S.profile.bg_image.startsWith("/uploads/"));
+  delBgBtn.style.display=hasAny?"inline-block":"none";
 }
 async function deleteUploadedBg(){
-  const cur=(bgPreset.value&&bgPreset.value.startsWith("/uploads/"))?bgPreset.value:(S&&S.profile&&S.profile.bg_image||"");
+  const firstUp=bgPreset.querySelector("option[data-up='1']");const cur=(bgPreset.value&&bgPreset.value.startsWith("/uploads/"))?bgPreset.value:(S&&S.profile&&S.profile.bg_image&&S.profile.bg_image.startsWith("/uploads/")?S.profile.bg_image:(firstUp?firstUp.value:""));
   if(!cur.startsWith("/uploads/"))return;
   const fname=cur.split("/").pop();
   await fetch("/api/backgrounds/"+encodeURIComponent(fname),{method:"DELETE"});
