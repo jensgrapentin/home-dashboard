@@ -338,8 +338,9 @@ def get_sysinfo():
         s.close()
         body = raw.split(b"\r\n\r\n", 1)[1]
         arr = _j.loads(body.decode("utf-8", "ignore"))
-        dk_tot = len(arr)
-        dk_run = sum(1 for c in arr if c.get("State") == "running")
+        real_c = [c for c in arr if c.get("State") == "running" or not any(k in (c.get("Names",[""])[0]).lower() for k in ("init", "perm", "setup", "migrate"))]
+        dk_tot = len(real_c)
+        dk_run = sum(1 for c in real_c if c.get("State") == "running")
     except Exception:
         pass
     return {
