@@ -97,13 +97,16 @@ body.bg-anim{background-size:240% 240%!important;animation:bgFlow 22s ease infin
 .csel-item{padding:6px 10px;border-radius:6px;font-size:.86rem;cursor:pointer;white-space:nowrap}
 .csel-item:hover{background:var(--hov);color:var(--acc)}
 .csel-item.act{background:var(--acc);color:var(--acc-txt,#fff);font-weight:600}
-#tApp .sbox{padding:12px 14px!important;margin-bottom:12px!important;border:1px solid var(--brd)!important;border-radius:10px!important;background:rgba(128,128,128,.05)!important}
+#setMod .sbox{padding:12px 14px!important;margin-bottom:12px!important;border:1px solid var(--brd)!important;border-radius:10px!important;background:rgba(128,128,128,.05)!important;display:flex;flex-direction:column;gap:10px}
+#setMod .g2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
 #tApp .g2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
 #autoThemeBox[style*="grid"]{display:grid!important}
 input[type="range"]{-webkit-appearance:none;appearance:none;height:6px;padding:0!important;border:none!important;background:var(--brd);border-radius:4px;outline:none;cursor:pointer}
 input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--acc);cursor:pointer;border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.4)}
 input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);cursor:pointer;border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.4)}
 input[type="range"]::-moz-range-track{height:6px;background:var(--brd);border-radius:4px}
+#tHlp,#tHlp .sbox,#helpGuideBox{max-height:none!important;height:auto!important;overflow:visible!important}
+#sysSubOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding-left:24px}
 </style></head><body><div id="bgParticles"></div>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -219,17 +222,15 @@ input[type="range"]::-moz-range-track{height:6px;background:var(--brd);border-ra
     </div>
   </div>
   <div class="tpane" id="tWid">
-    <div class="sbox"><div class="g2">
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkClock"> <span data-i18n="showClk"></span></label>
-      <div class="row" style="gap:8px;padding-left:22px;font-size:.8rem;color:var(--mut);flex-wrap:wrap">
-        <span data-i18n="lblClkStyle"></span>
-        <select id="clkStyleSel" style="padding:3px 6px;font-size:.8rem" onchange="saveClkPrefs()">
+    <div class="sbox">
+      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.9rem;font-weight:600;cursor:pointer"><input type="checkbox" id="chkClock"> <span data-i18n="showClk"></span></label>
+      <div class="g2" style="margin-top:4px">
+        <div><div class="lbl" data-i18n="lblClkStyle" style="margin-bottom:6px"></div><select id="clkStyleSel" style="width:100%" onchange="saveClkPrefs()">
           <option value="digital" data-i18n="clkDig"></option>
           <option value="analog" data-i18n="clkAna"></option>
           <option value="both" data-i18n="clkBoth"></option>
-        </select>
-        <span data-i18n="lblTz"></span>
-        <select id="tzSel" style="padding:3px 6px;font-size:.8rem" onchange="saveClkPrefs()">
+        </select></div>
+        <div><div class="lbl" data-i18n="lblTz" style="margin-bottom:6px"></div><select id="tzSel" style="width:100%" onchange="saveClkPrefs()">
           <option value="" data-i18n="tzAuto"></option>
           <option value="Europe/Berlin">Europe/Berlin (CET)</option>
           <option value="Europe/London">Europe/London (GMT)</option>
@@ -239,23 +240,29 @@ input[type="range"]::-moz-range-track{height:6px;background:var(--brd);border-ra
           <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
           <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
           <option value="UTC">UTC</option>
-        </select>
+        </select></div>
       </div>
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkEvents"> <span data-i18n="showEvs"></span></label>
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkStatus"> <span data-i18n="showSt"></span></label>
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkGong"> <span data-i18n="showGong"></span></label>
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkSearch"> <span data-i18n="showSearch"></span></label>
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkWeather"> <span data-i18n="showWeather"></span></label>
-      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.86rem;cursor:pointer"><input type="checkbox" id="chkSys" onchange="if(typeof sysSubOpts!=='undefined')sysSubOpts.style.display=this.checked?'flex':'none'"> <span data-i18n="showSys"></span></label>
-      <div id="sysSubOpts" class="row" style="gap:10px;padding-left:22px;font-size:.78rem;color:var(--mut);flex-wrap:wrap">
-        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysCpu"> 🧠 CPU</label>
-        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysRam"> 💾 RAM</label>
-        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysDisk"> 💿 <span data-i18n="sysDisk"></span></label>
-        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysUp"> ⏱️ Uptime</label>
-        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysDk"> 🐳 Docker</label>
-        <label class="row" style="gap:4px;cursor:pointer"><input type="checkbox" id="chkSysTmp"> 🌡️ Temp</label>
+    </div>
+    <div class="sbox">
+      <label class="row" style="justify-content:flex-start;gap:8px;font-size:.9rem;font-weight:600;cursor:pointer"><input type="checkbox" id="chkSys" onchange="if(typeof sysSubOpts!=='undefined')sysSubOpts.style.display=this.checked?'grid':'none'"> <span data-i18n="showSys"></span></label>
+      <div id="sysSubOpts" class="g3" style="margin-top:4px;font-size:.84rem;color:var(--mut)">
+        <label class="row" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" id="chkSysCpu"> 🧠 CPU</label>
+        <label class="row" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" id="chkSysRam"> 💾 RAM</label>
+        <label class="row" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" id="chkSysDisk"> 💿 <span data-i18n="sysDisk"></span></label>
+        <label class="row" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" id="chkSysUp"> ⏱️ Uptime</label>
+        <label class="row" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" id="chkSysDk"> 🐳 Docker</label>
+        <label class="row" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" id="chkSysTmp"> 🌡️ Temp</label>
       </div>
-    </div></div>
+    </div>
+    <div class="sbox">
+      <div class="g2" style="font-size:.86rem">
+        <label class="row" style="justify-content:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="chkEvents"> <span data-i18n="showEvs"></span></label>
+        <label class="row" style="justify-content:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="chkGong"> <span data-i18n="showGong"></span></label>
+        <label class="row" style="justify-content:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="chkStatus"> <span data-i18n="showSt"></span></label>
+        <label class="row" style="justify-content:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="chkSearch"> <span data-i18n="showSearch"></span></label>
+        <label class="row" style="justify-content:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="chkWeather"> <span data-i18n="showWeather"></span></label>
+      </div>
+    </div>
     <div class="sbox"><div class="lbl" data-i18n="searchUrl"></div><div class="row"><select id="sPreset" onchange="applySPreset(this.value)" style="width:185px"><option value="custom" data-i18n="spCustom"></option><option value="searxng" data-i18n="spSearx"></option><option value="ddg">DuckDuckGo</option><option value="startpage">Startpage</option><option value="brave">Brave Search</option><option value="qwant">Qwant</option><option value="google">Google</option></select><input id="sSearch" style="flex:1"></div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblShortcuts"></div><div class="g2" style="grid-template-columns:repeat(3,1fr)">
       <label class="row" style="justify-content:space-between;font-size:.8rem"><span data-i18n="scSearch"></span><input id="scKeySearch" readonly style="width:86px;text-align:center;padding:4px;cursor:pointer" placeholder="/" title="Taste/Kombi drücken, Entf = aus" onkeydown="recordCombo(event,this)"></label>
@@ -291,7 +298,7 @@ input[type="range"]::-moz-range-track{height:6px;background:var(--brd);border-ra
         <a href="https://github.com" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none;font-weight:600">GitHub Repository ↗</a>
       </div>
     </div>
-    <div class="sbox" style="max-height:220px;overflow-y:auto;font-size:.82rem;line-height:1.5" id="helpGuideBox"></div>
+    <div class="sbox" style="max-height:220px;overflow-y:auto;font-size:.82rem;line-height:1.5" id="helpGuideBox" style="max-height:none;overflow:visible"></div>
   </div>
 </div></div>
 
@@ -650,7 +657,7 @@ async function load(){
   const dt=S.settings.dash_title||"Home Dashboard",di=S.settings.dash_icon||"🏠";
   dashTitle.textContent=dt;document.title=dt;dashIco.innerHTML=renderIcoHtml(di);
   sDashTitle.value=dt;sDashIco.value=di;
-  chkClock.checked=S.settings.show_clock!=="0";const _cp=getClkPrefs();if(typeof clkStyleSel!=="undefined"){clkStyleSel.value=_cp.style;tzSel.value=_cp.tz;}chkEvents.checked=S.settings.show_events!=="0";chkStatus.checked=S.settings.show_status!=="0";chkGong.checked=S.settings.alarm_sound!=="0";chkSearch.checked=S.settings.show_search!=="0";chkWeather.checked=S.settings.show_weather!=="0";const _sc=getShortcuts();if(typeof scKeySearch!=="undefined"){scKeySearch.value=_sc.search;scKeyEdit.value=_sc.edit;scKeyEvent.value=_sc.event;}if(typeof chkSys!=="undefined"){chkSys.checked=S.settings.show_sys!=="0";if(typeof sysSubOpts!=="undefined")sysSubOpts.style.display=chkSys.checked?"flex":"none";}if(typeof chkSysCpu!=="undefined"){chkSysCpu.checked=S.settings.show_sys_cpu!=="0";chkSysRam.checked=S.settings.show_sys_ram!=="0";chkSysDisk.checked=S.settings.show_sys_disk!=="0";chkSysUp.checked=S.settings.show_sys_up!=="0";chkSysDk.checked=S.settings.show_sys_dk!=="0";chkSysTmp.checked=S.settings.show_sys_tmp!=="0";}
+  chkClock.checked=S.settings.show_clock!=="0";const _cp=getClkPrefs();if(typeof clkStyleSel!=="undefined"){clkStyleSel.value=_cp.style;tzSel.value=_cp.tz;}chkEvents.checked=S.settings.show_events!=="0";chkStatus.checked=S.settings.show_status!=="0";chkGong.checked=S.settings.alarm_sound!=="0";chkSearch.checked=S.settings.show_search!=="0";chkWeather.checked=S.settings.show_weather!=="0";const _sc=getShortcuts();if(typeof scKeySearch!=="undefined"){scKeySearch.value=_sc.search;scKeyEdit.value=_sc.edit;scKeyEvent.value=_sc.event;}if(typeof chkSys!=="undefined"){chkSys.checked=S.settings.show_sys!=="0";if(typeof sysBox!=="undefined")sysBox.style.display=chkSys.checked?"":"none";if(typeof sysSubOpts!=="undefined")sysSubOpts.style.display=chkSys.checked?"grid":"none";}if(typeof chkSysCpu!=="undefined"){chkSysCpu.checked=S.settings.show_sys_cpu!=="0";chkSysRam.checked=S.settings.show_sys_ram!=="0";chkSysDisk.checked=S.settings.show_sys_disk!=="0";chkSysUp.checked=S.settings.show_sys_up!=="0";chkSysDk.checked=S.settings.show_sys_dk!=="0";chkSysTmp.checked=S.settings.show_sys_tmp!=="0";}
   if(typeof sysItemCpu!=="undefined")sysItemCpu.style.display=S.settings.show_sys_cpu==="0"?"none":"block";
   if(typeof sysItemRam!=="undefined")sysItemRam.style.display=S.settings.show_sys_ram==="0"?"none":"block";
   if(typeof sysItemDisk!=="undefined")sysItemDisk.style.display=S.settings.show_sys_disk==="0"?"none":"block";
@@ -785,7 +792,7 @@ async function impApp(name,slug,url,cat,btn){
 function renderHelpGuide(){
   if(typeof helpGuideBox==="undefined")return;
   const isEn=((typeof langSel!=="undefined"&&langSel.value)||((S&&S.profile.lang)||"de"))==="en";
-  helpGuideBox.innerHTML=isEn?
+  helpGuideBox.innerHTML=(isEn?
     "<b>✏️ Edit Mode &amp; Widgets:</b> Click the pencil icon at the top right to add or edit tiles, drag &amp; drop categories, reorder top widgets (Clock, Weather, System Monitor), or resize them freely using the bottom-right corner handle (double-click resets size).<br>"+
     "<b>🧩 Widgets, Analog Clock &amp; System Monitor:</b> Under <i>Widgets &amp; Search</i> you can toggle each widget individually, switch the clock between Digital, Analog, or Both, choose a custom timezone, and pick which metrics (CPU, RAM, Disk, Uptime, Docker, Temp) appear in the System Monitor.<br>"+
     "<b>⌨️ Custom Shortcuts:</b> Define your own keyboard shortcuts for Search, Edit Mode, and New Event (press Delete/Backspace to disable a shortcut).<br>"+
@@ -797,7 +804,7 @@ function renderHelpGuide(){
     "<b>⌨️ Tastatur-Shortcuts:</b> Lege eigene Tasten oder Tastenkombinationen für Suche, Bearbeiten-Modus und Neuer Termin fest (Entf/Rücktaste deaktiviert einen Shortcut).<br>"+
     "<b>🎨 28 Themes, Auto Tag/Nacht &amp; Effekte:</b> Wähle aus 14 hellen und 14 dunklen Themes, definiere eigene Tag- und Nacht-Themes für <i>Auto (System)</i>, nutze 11 Farbverläufe oder eigene Hintergrundbilder (inkl. Löschen) sowie animierte Farb-Bewegung oder schwebende Lichtpartikel.<br>"+
     "<b>👥 Profile, Avatare &amp; Lesezeichen:</b> Lege Familienprofile mit Emoji- oder Bild-Avatar an, blende nicht benötigte Profile aus, importiere/exportiere <code>bookmarks.html</code>-Dateien und erkenne laufende Docker-Container automatisch.<br>"+
-    "<b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
+    "<b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.").split("<br>").map(x=>`<div style="margin-bottom:10px;line-height:1.45">${x}</div>`).join("");
 }
 function openSet(){setTimeout(()=>{if(typeof bgDim!=="undefined")updRangeFill(bgDim);},25);setTimeout(enhanceAllSelects,20);refreshUploadedBgs();if(typeof bgFxSel!=="undefined")bgFxSel.value=localStorage.getItem("hd_bg_fx")||"none";if(typeof updAutoThemeBox==="function")updAutoThemeBox();
   if(typeof sWeather!=="undefined")sWeather.value=S.settings.weather_url||"";
