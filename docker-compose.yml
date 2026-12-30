@@ -1,0 +1,14 @@
+services:
+  home-dashboard:
+    build: .
+    image: ghcr.io/jensgrapentin/home-dashboard:latest
+    container_name: home-dashboard
+    ports:
+      - 3000:8080
+    volumes:
+      - /mnt/daten/apps/home-dashboard/data:/data
+      - /mnt/daten:/host_pool:ro
+      - /mnt/daten/apps/home-dashboard/app.py:/app/app.py:ro
+      - /mnt/daten/apps/home-dashboard/index.html:/app/index.html:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
