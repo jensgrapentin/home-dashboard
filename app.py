@@ -377,7 +377,7 @@ def delete_background(fname: str):
 async def host_power(action: str):
     if action not in ("reboot", "shutdown"):
         raise HTTPException(400, "Invalid action")
-    bin_cmd = "/proc/1/root/sbin/reboot" if action == "reboot" else "/proc/1/root/sbin/shutdown -h now"
+    bin_cmd = "chroot /proc/1/root /sbin/reboot" if action == "reboot" else "chroot /proc/1/root /sbin/shutdown -h now"
     sock = "/var/run/docker.sock"
     if not os.path.exists(sock):
         raise HTTPException(500, "No docker socket")
