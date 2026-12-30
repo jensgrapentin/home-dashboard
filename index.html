@@ -89,6 +89,14 @@ body.bg-anim{background-size:240% 240%!important;animation:bgFlow 22s ease infin
 #bgParticles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;display:none}
 #bgParticles span{position:absolute;border-radius:50%;background:var(--acc);opacity:.16;filter:blur(2px);animation:floatUp linear infinite}
 @keyframes floatUp{0%{transform:translateY(105vh) scale(.7);opacity:0}20%{opacity:.2}80%{opacity:.16}100%{transform:translateY(-15vh) scale(1.25);opacity:0}}
+.csel-wrap{position:relative;display:inline-flex;align-items:center}
+.csel-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:.88rem;cursor:pointer;text-align:left}
+.csel-btn:hover,.csel-btn:focus{border-color:var(--acc)}
+.csel-list{display:none;position:fixed;max-height:260px;overflow-y:auto;background:var(--card);color:var(--txt);border:1px solid var(--brd);border-radius:10px;padding:4px;z-index:9999;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.csel-list.open{display:flex;flex-direction:column;gap:2px}
+.csel-item{padding:6px 10px;border-radius:6px;font-size:.86rem;cursor:pointer;white-space:nowrap}
+.csel-item:hover{background:var(--hov);color:var(--acc)}
+.csel-item.act{background:var(--acc);color:var(--acc-txt,#fff);font-weight:600}
 </style></head><body><div id="bgParticles"></div>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -586,7 +594,7 @@ async function resetCardColors(){localStorage.removeItem("hd_auto_themes");if(ty
 function applyBg(bg,dim){const a=parseFloat(dim||"0.75"),isImg=bg&&!bg.startsWith("linear-gradient");bgDimRow.style.display=isImg?"flex":"none";if(!bg){document.body.classList.remove("has-bg");document.body.style.backgroundImage="";return;}document.body.classList.add("has-bg");document.body.style.backgroundImage=isImg?`linear-gradient(rgba(10,15,28,${a}),rgba(10,15,28,${a})),url('${bg}')`:bg}
 function setBgPreset(v){if(v==="keep")return;if(v.startsWith("grad:")){setPref("bg_image",v.slice(5));return;}if(v.startsWith("/uploads/")){setPref("bg_image",v);return;}const m={none:"",grad1:"linear-gradient(135deg,#0b192c 0%,#134e4a 50%,#1e1b4b 100%)",grad2:"linear-gradient(135deg,#1c1427 0%,#701a75 50%,#9a3412 100%)",grad3:"linear-gradient(135deg,#020617 0%,#0c4a6e 50%,#1e293b 100%)"};setPref("bg_image",m[v]||"")}
 function renderAvHtml(av){return av&&av.startsWith("/")?'<img class="av-img" src="'+av+'">':'<span class="av-img">'+(av||"👤")+'</span>'}
-async function uploadMedia(kind,pid,inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/upload/"+kind+"/"+pid,{method:"POST",body:fd});load()}
+async function uploadMedia(kind,pid,inp){if(!inp.files.length)return;const fd=new FormData();fd.append("file",inp.files[0]);await fetch("/api/upload/"+kind+"/"+pid,{method:"POST",body:fd});await load();if(kind==="bg"&&typeof refreshUploadedBgs==="function")refreshUploadedBgs();}
 function openAvPicker(pid){avPicker.style.display="grid";avPicker.innerHTML=AV_EMOJIS.map(e=>'<div class="icobtn" style="font-size:1.3rem" onclick="setAvEmoji('+pid+',\''+e+'\')">'+e+'</div>').join("")}
 async function setAvEmoji(pid,e){avPicker.style.display="none";await fetch("/api/profile/"+pid,{method:"POST",body:JSON.stringify({avatar:e})});load()}
 function applySize(sz){document.body.className=(document.body.classList.contains("has-bg")?"has-bg ":"")+"size-"+(sz||"md")}
@@ -749,7 +757,7 @@ function renderHelpGuide(){
     "<b>👥 Profile, Avatare &amp; Lesezeichen:</b> Lege Familienprofile mit Emoji- oder Bild-Avatar an, blende nicht benötigte Profile aus, importiere/exportiere <code>bookmarks.html</code>-Dateien und erkenne laufende Docker-Container automatisch.<br>"+
     "<b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
 }
-function openSet(){refreshUploadedBgs();if(typeof bgFxSel!=="undefined")bgFxSel.value=localStorage.getItem("hd_bg_fx")||"none";if(typeof updAutoThemeBox==="function")updAutoThemeBox();
+function openSet(){setTimeout(enhanceAllSelects,20);refreshUploadedBgs();if(typeof bgFxSel!=="undefined")bgFxSel.value=localStorage.getItem("hd_bg_fx")||"none";if(typeof updAutoThemeBox==="function")updAutoThemeBox();
   if(typeof sWeather!=="undefined")sWeather.value=S.settings.weather_url||"";
   if(typeof sSearch!=="undefined")sSearch.value=S.settings.search_url||"";
   if(typeof sNtfy!=="undefined")sNtfy.value=S.settings.ntfy_url||"";
@@ -996,5 +1004,59 @@ async function deleteUploadedBg(){
   await load();
   refreshUploadedBgs();
 }
+
+
+function enhanceAllSelects(){
+  document.querySelectorAll("select:not(#profSel)").forEach(sel=>{
+    if(sel.dataset.csel)return;
+    sel.dataset.csel="1";
+    const wrap=document.createElement("div");
+    wrap.className="csel-wrap";
+    if(sel.style.width)wrap.style.width=sel.style.width;
+    if(sel.style.flex)wrap.style.flex=sel.style.flex;
+    sel.parentNode.insertBefore(wrap,sel);
+    wrap.appendChild(sel);
+    sel.style.display="none";
+    const btn=document.createElement("button");
+    btn.type="button";btn.className="csel-btn";
+    const lbl=document.createElement("span");lbl.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+    const arr=document.createElement("span");arr.textContent="▼";arr.style.cssText="font-size:.65rem;opacity:.7;flex-shrink:0";
+    btn.append(lbl,arr);wrap.appendChild(btn);
+    const list=document.createElement("div");list.className="csel-list";document.body.appendChild(list);
+    const sync=()=>{const o=sel.options[sel.selectedIndex];lbl.textContent=o?o.textContent:"...";};
+    sync();
+    sel._cselSync=sync;
+    btn.onclick=e=>{
+      e.stopPropagation();
+      const wasOpen=list.classList.contains("open");
+      document.querySelectorAll(".csel-list.open").forEach(x=>x.classList.remove("open"));
+      if(wasOpen)return;
+      list.innerHTML="";
+      [...sel.options].forEach((o,idx)=>{
+        if(o.hidden||o.disabled)return;
+        const it=document.createElement("div");
+        it.className="csel-item"+(idx===sel.selectedIndex?" act":"");
+        it.textContent=o.textContent;
+        it.onclick=ev=>{
+          ev.stopPropagation();
+          sel.selectedIndex=idx;
+          sync();
+          list.classList.remove("open");
+          sel.dispatchEvent(new Event("change",{bubbles:true}));
+        };
+        list.appendChild(it);
+      });
+      const r=btn.getBoundingClientRect();
+      list.style.left=r.left+"px";
+      list.style.minWidth=r.width+"px";
+      list.style.top=(r.bottom+4)+"px";
+      list.classList.add("open");
+      const lr=list.getBoundingClientRect();
+      if(lr.bottom>window.innerHeight-8)list.style.top=Math.max(8,r.top-lr.height-4)+"px";
+    };
+  });
+}
+document.addEventListener("click",()=>document.querySelectorAll(".csel-list.open").forEach(x=>x.classList.remove("open")));
+setInterval(()=>{document.querySelectorAll("select[data-csel]").forEach(s=>{if(s._cselSync)s._cselSync();});},300);
 
 </script></body></html>
