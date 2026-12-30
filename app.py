@@ -340,6 +340,28 @@ def get_sysinfo():
         "dk_run": dk_run, "dk_tot": dk_tot
     }
 
+@app.get("/api/backgrounds")
+def list_backgrounds():
+    up_dir = "/data/uploads"
+    if not os.path.isdir(up_dir):
+        return {"files": []}
+    exts = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+    files = sorted([f for f in os.listdir(up_dir) if f.startswith("bg_") and f.lower().endswith(exts) and os.path.isfile(os.path.join(up_dir, f))], reverse=True)
+    return {"files": files}
+
+@app.delete("/api/backgrounds/{fname}")
+def delete_background(fname: str):
+    safe = os.path.basename(fname)
+    if not safe.startswith("bg_"):
+        raise HTTPException(400, "Invalid file")
+    fp = os.path.join("/data/uploads", safe)
+    if os.path.isfile(fp):
+        os.remove(fp)
+    c = db()
+    c.execute("UPDATE profiles SET bg_image='' WHERE bg_image=?", (f"/uploads/{safe}",))
+    c.commit(); c.close()
+    return {"ok": True}
+
 @app.get("/api/about")
 def about_info():
     return get_app_version()
