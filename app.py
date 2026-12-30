@@ -374,36 +374,33 @@ def delete_background(fname: str):
     return {"ok": True}
 
 @app.post("/api/host/{action}")
-def host_power(action: str):
+async def host_power(action: str):
     if action not in ("reboot", "shutdown"):
         raise HTTPException(400, "Invalid action")
-    cmd = "reboot" if action == "reboot" else "shutdown -h now"
+    bin_cmd = "/proc/1/root/sbin/reboot" if action == "reboot" else "/proc/1/root/sbin/shutdown -h now"
+    sock = "/var/run/docker.sock"
+    if not os.path.exists(sock):
+        raise HTTPException(500, "No docker socket")
     try:
-        import urllib.request
-        # Privilegierten Einmal-Container über Docker-Socket starten, der nsenter auf PID 1 ausführt
-        payload = json.dumps({
-            "Image": "alpine:latest",
-            "Cmd": ["nsenter", "--target", "1", "--mount", "--uts", "--ipc", "--net", "--pid", "--", "sh", "-c", f"sleep 2 && {cmd}"],
-            "HostConfig": {"Privileged": True, "PidMode": "host", "AutoRemove": True}
-        }).encode()
-        # Fallback: falls alpine:latest nicht lokal liegt, Image des eigenen Containers verwenden
-        info = json.loads(docker_api("/containers/home-dashboard/json"))
-        img = info.get("Config", {}).get("Image", "alpine:latest")
-        payload = json.dumps({
-            "Image": img,
-            "Cmd": ["nsenter", "--target", "1", "--mount", "--uts", "--ipc", "--net", "--pid", "--", "sh", "-c", f"sleep 2 && {cmd}"],
-            "HostConfig": {"Privileged": True, "PidMode": "host", "AutoRemove": True}
-        }).encode()
-        conn = http.client.HTTPConnection("localhost")
-        conn.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        conn.sock.connect("/var/run/docker.sock")
-        conn.request("POST", "/containers/create", body=payload, headers={"Content-Type": "application/json"})
-        res = json.loads(conn.getresponse().read().decode())
-        cid = res.get("Id")
-        if cid:
-            conn.request("POST", f"/containers/{cid}/start")
-            conn.getresponse().read()
+        tr = httpx.AsyncHTTPTransport(uds=sock)
+        async with httpx.AsyncClient(transport=tr, base_url="http://docker") as cl:
+            info = (await cl.get("/containers/home-dashboard/json")).json()
+            img = info.get("Config", {}).get("Image", "ghcr.io/jensgrapentin/home-dashboard:latest")
+            payload = {
+                "Image": img,
+                "Cmd": ["sh", "-c", f"sleep 2 && {bin_cmd}"],
+                "HostConfig": {"Privileged": True, "PidMode": "host", "AutoRemove": True}
+            }
+            r_cr = await cl.post("/containers/create", json=payload)
+            if r_cr.status_code >= 300:
+                raise HTTPException(500, r_cr.text)
+            cid = r_cr.json().get("Id")
+            r_st = await cl.post(f"/containers/{cid}/start")
+            if r_st.status_code >= 300:
+                raise HTTPException(500, r_st.text)
         return {"ok": True}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, str(e))
 
