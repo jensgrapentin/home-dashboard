@@ -1,36 +1,59 @@
 # 🏠 Home Dashboard
 
-A lightweight, self-hosted, multi-user **Home Dashboard** built for TrueNAS SCALE, Docker, and Home Labs.  
-Ein schlankes, selbstgehostetes Multi-User-**Home-Dashboard** für TrueNAS SCALE, Docker und das eigene Heimnetzwerk.
+Leichtgewichtiges, selbstgehostetes Familien- & Server-Dashboard für **Docker** und **TrueNAS SCALE** – zweisprachig (**Deutsch / English**), schnell und ohne externe Abhängigkeiten.
+
+Lightweight, self-hosted family & server dashboard for **Docker** and **TrueNAS SCALE** — bilingual (**German / English**), fast, and zero external dependencies.
+
+---
 
 ## ✨ Features / Funktionen
 
-- **Multi-User Profiles:** Individual themes, avatars, custom background images, tile sizes, and hidden/reordered tiles per family member.
-- **13 Built-in Themes + Custom Tile Colors:** Auto (System), Midnight, Daylight, Aurora (Nord), Emerald Forest, Deep Ocean, Sunset, Cyberpunk, Dracula, Pastel Night, Amber Terminal, Warm Paper, and OLED Black.
-- **3,600+ Searchable Icons + Local Offline Cache:** Integrated icon picker powered by `dashboard-icons` with automatic local caching and emoji support.
-- **Live Status Indicators:** Real-time online/offline status dots for local ports and HTTP/HTTPS domains.
-- **Auto-Discovery for Docker Apps:** One-click scan of running Docker containers with automatic category assignment.
-- **Drag & Drop Everything:** Reorder tiles, move tiles across categories, and reorder entire categories freely.
-- **Weather Widget + Location Picker:** Supports local weather APIs, Open-Meteo, and `wttr.in` with city search, GPS, and embedded OpenStreetMap preview.
-- **Clock, Date & Recurring Events with `ntfy.sh`:** Schedule one-time or recurring reminders with snooze, push notifications via `ntfy.sh`, and optional browser chime.
-- **Combined Search, Live Filter & History:** Instant tile filtering while typing plus web search with deletable search history.
-- **1-Click ZIP Backup & Restore:** Full SQLite database export and import directly from the UI.
+* **🎨 28 Themes & Auto-Tag/Nacht / 28 Themes & Auto Day/Night:**
+  * 14 helle & 14 dunkle Farb-Themes sowie frei wählbare Tag- und Nacht-Themes für den **Auto (System)**-Modus + individuelle Kachel- & Button-Farben.
+  * 14 light & 14 dark color themes, customizable Day & Night themes for **Auto (System)** mode, plus optional custom tile & button colors.
+* **🖼️ Hintergründe & Live-Effekte / Wallpapers & Live Effects:**
+  * 11 integrierte Farbverläufe, eigener Hintergrundbild-Upload (inkl. Auswahl & Löschen direkt in der UI), Abdunklungsregler sowie optionale **sanfte Farb-Bewegung** oder **schwebende Lichtpartikel**.
+  * 11 built-in gradient backgrounds, custom wallpaper upload (with in-UI selector & deletion), dimming slider, plus optional **gentle color flow** or **floating light particles**.
+* **🧩 Verschieb- & 2D-skalierbare Widgets / Draggable & 2D-Resizable Widgets:**
+  * **Uhr & Datum:** Umschaltbar zwischen **Digital**, **Analog** (SVG) oder **Beides** sowie wählbarer **Zeitzone**.
+  * **Wetter-Widget:** Live-Wetterdaten über Open-Meteo (Ortssuche, GPS oder interaktive Karte) oder lokale Wetterstationen (z. B. SDR-Wetter-JSON).
+  * **System-Monitor:** Live-Balkendiagramme für **CPU**, **RAM**, **Speicher**, **Uptime**, **aktive Docker-Container** und **CPU-Temperatur** – jedes Element einzeln ein- oder ausblendbar.
+  * **Termine & Alarme:** Wiederkehrende Erinnerungen mit optionalem Gong und **`ntfy.sh`-Push-Benachrichtigungen**.
+* **🐳 Docker Auto-Discovery & Live-Status:**
+  * Automatische Erkennung laufender Docker-Container mit passenden Icons, Kategorien und Live-Online-Statuspunkten.
+* **🔖 Lesezeichen & Suche / Bookmarks & Search:**
+  * Import & Export von Standard-`bookmarks.html`-Dateien (inkl. Vorschau & Kategorie-Zuweisung), Live-Filter und frei wählbare Suchmaschine (z. B. SearXNG, DuckDuckGo, Google, Startpage).
+* **👥 Familienprofile & Shortcuts / Family Profiles & Shortcuts:**
+  * Mehrere Benutzerprofile mit Emoji- oder Bild-Avataren, Profilein-/ausblendung, anpassbare Tastatur-Shortcuts sowie **1-Klick-ZIP-Backup & Restore**.
 
-## 🚀 Quick Start (Docker Compose)
+---
+
+## 🚀 Installation (TrueNAS SCALE / Docker Compose)
+
+In **TrueNAS SCALE** unter **Apps -> Discover Apps -> Install via YAML** (Custom App) oder per `docker-compose.yml` einfügen:
 
 ```yaml
 services:
   home-dashboard:
     image: ghcr.io/jensgrapentin/home-dashboard:latest
     container_name: home-dashboard
-    ports:
-      - "3000:8080"
-    volumes:
-      - ./data:/data
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
+    ports:
+      - "30080:8080"
+    volumes:
+      - /mnt/daten/apps/home-dashboard/data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=Europe/Berlin
 ```
 
-## 📄 License
+*(Pfad `/mnt/daten/apps/home-dashboard/data` bei Bedarf an den eigenen Storage-Pool anpassen. Danach ist das Dashboard unter `http://<SERVER-IP>:30080` erreichbar.)*
 
-MIT License – Copyright (c) 2026 Jens Grapentin
+---
+
+## 🔄 Update
+
+```bash
+docker pull ghcr.io/jensgrapentin/home-dashboard:latest
+```
+Anschließend den Container neu starten (in TrueNAS SCALE: **Apps -> `home-dashboard` -> Edit -> Save**). Alle Daten, Icons, Hintergründe und Einstellungen bleiben im `/data`-Volume erhalten.
