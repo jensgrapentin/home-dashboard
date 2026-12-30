@@ -1,4 +1,4 @@
-<!DOCTYP<button type="button" id="delBgBtn" title="Hochgeladenes Bild löschen" style="display:none;padding:6px 10px" onclick="deleteUploadedBg()">🗑️</button>E html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home Dashboard</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f172a"><style>
 :root,[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--hov:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#3b82f6;--brd:#334155}
 [data-theme="light"]{--bg:#f1f5f9;--card:#ffffff;--hov:#e2e8f0;--txt:#0f172a;--mut:#64748b;--acc:#2563eb;--brd:#cbd5e1}
@@ -172,7 +172,7 @@ body.bg-anim{background-size:240% 240%!important;animation:bgFlow 22s ease infin
       <div><div class="lbl" data-i18n="lblSize" style="margin-bottom:4px"></div><select id="sizeSel" style="width:100%" onchange="setPref('tile_size',this.value)"><option value="sm" data-i18n="sSm"></option><option value="md" data-i18n="sMd"></option><option value="lg" data-i18n="sLg"></option></select></div>
       <div><div class="lbl" data-i18n="lblLang" style="margin-bottom:4px"></div><select id="langSel" style="width:100%" onchange="setPref('lang',this.value)"><option value="de">Deutsch</option><option value="en">English</option></select></div>
     </div></div>
-    <div class="sbox"><div class="lbl" data-i18n="lblBg"></div><div class="row" style="justify-content:space-between"><label><button type="button" onclick="bgFile.click()" data-i18n="bgUpload"></button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadMedia('bg',S.profile.id,this)"></label><select id="bgPreset" onchange="setBgPreset(this.value)" style="flex:1"><option value="keep" data-i18n="bgKeep"></option><option value="none" data-i18n="bgNone"></option><option value="grad1" data-i18n="bgGrad1"></option><option value="grad2" data-i18n="bgGrad2"></option><option value="grad3" data-i18n="bgGrad3"></option><option value="grad:linear-gradient(135deg,#0f0c29,#302b63,#24243e)" data-i18n="bgGrad4"></option><option value="grad:linear-gradient(135deg,#064e3b,#065f46,#14532d)" data-i18n="bgGrad5"></option><option value="grad:linear-gradient(135deg,#ffecd2,#fcb69f,#ff9a9e)" data-i18n="bgGrad6"></option><option value="grad:linear-gradient(135deg,#e0f2fe,#bae6fd,#7dd3fc)" data-i18n="bgGrad7"></option><option value="grad:linear-gradient(135deg,#18181b,#7f1d1d,#b45309)" data-i18n="bgGrad8"></option><option value="grad:linear-gradient(135deg,#ffe4e6,#f3e8ff,#e0f2fe)" data-i18n="bgGrad9"></option><option value="grad:linear-gradient(135deg,#fef3c7,#fde68a,#d97706)" data-i18n="bgGrad10"></option><option value="grad:linear-gradient(135deg,#020617,#052e16,#064e3b)" data-i18n="bgGrad11"></option></select></div><div class="row" id="bgDimRow" style="justify-content:space-between;display:none"><span class="lbl" data-i18n="lblBgDim"></span><input type="range" id="bgDim" min="0.2" max="0.95" step="0.05" style="flex:1" oninput="setPref('bg_dim',this.value)"></div>
+    <div class="sbox"><div class="lbl" data-i18n="lblBg"></div><div class="row" style="justify-content:space-between"><label><button type="button" onclick="bgFile.click()" data-i18n="bgUpload"></button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadMedia('bg',S.profile.id,this)"></label><select id="bgPreset" onchange="setBgPreset(this.value)" style="flex:1"><option value="keep" data-i18n="bgKeep"></option><option value="none" data-i18n="bgNone"></option><option value="grad1" data-i18n="bgGrad1"></option><option value="grad2" data-i18n="bgGrad2"></option><option value="grad3" data-i18n="bgGrad3"></option><option value="grad:linear-gradient(135deg,#0f0c29,#302b63,#24243e)" data-i18n="bgGrad4"></option><option value="grad:linear-gradient(135deg,#064e3b,#065f46,#14532d)" data-i18n="bgGrad5"></option><option value="grad:linear-gradient(135deg,#ffecd2,#fcb69f,#ff9a9e)" data-i18n="bgGrad6"></option><option value="grad:linear-gradient(135deg,#e0f2fe,#bae6fd,#7dd3fc)" data-i18n="bgGrad7"></option><option value="grad:linear-gradient(135deg,#18181b,#7f1d1d,#b45309)" data-i18n="bgGrad8"></option><option value="grad:linear-gradient(135deg,#ffe4e6,#f3e8ff,#e0f2fe)" data-i18n="bgGrad9"></option><option value="grad:linear-gradient(135deg,#fef3c7,#fde68a,#d97706)" data-i18n="bgGrad10"></option><option value="grad:linear-gradient(135deg,#020617,#052e16,#064e3b)" data-i18n="bgGrad11"></option></select><button type="button" id="delBgBtn" title="Hochgeladenes Bild löschen" style="display:none;padding:6px 10px" onclick="deleteUploadedBg()">🗑️</button></div><div class="row" id="bgDimRow" style="justify-content:space-between;display:none"><span class="lbl" data-i18n="lblBgDim"></span><input type="range" id="bgDim" min="0.2" max="0.95" step="0.05" style="flex:1" oninput="setPref('bg_dim',this.value)"></div>
     <div style="margin-top:6px"><div class="lbl" data-i18n="lblBgFx"></div><select id="bgFxSel" style="width:100%" onchange="saveBgFx()">
       <option value="none" data-i18n="fxNone"></option>
       <option value="flow" data-i18n="fxFlow"></option>
@@ -967,32 +967,32 @@ function saveBgFx(){
 
 
 async function refreshUploadedBgs(){
-  if(typeof bgKeepSel==="undefined")return;
+  if(typeof bgPreset==="undefined")return;
   try{
     const r=await(await fetch("/api/backgrounds")).json();
-    bgKeepSel.querySelectorAll("option[data-up='1']").forEach(o=>o.remove());
+    bgPreset.querySelectorAll("option[data-up='1']").forEach(o=>o.remove());
     (r.files||new Array(0)).forEach(f=>{
       const opt=new Option("🖼️ "+f,"/uploads/"+f);
       opt.dataset.up="1";
-      bgKeepSel.add(opt);
+      bgPreset.add(opt);
     });
     if(S&&S.profile&&S.profile.bg_image&&S.profile.bg_image.startsWith("/uploads/")){
-      bgKeepSel.value=S.profile.bg_image;
+      bgPreset.value=S.profile.bg_image;
     }
     updDelBgBtn();
   }catch(e){}
 }
 function updDelBgBtn(){
-  if(typeof delBgBtn==="undefined"||typeof bgKeepSel==="undefined")return;
-  const cur=(bgKeepSel.value&&bgKeepSel.value.startsWith("/uploads/"))?bgKeepSel.value:(S&&S.profile&&S.profile.bg_image&&S.profile.bg_image.startsWith("/uploads/")?S.profile.bg_image:"");
+  if(typeof delBgBtn==="undefined"||typeof bgPreset==="undefined")return;
+  const cur=(bgPreset.value&&bgPreset.value.startsWith("/uploads/"))?bgPreset.value:(S&&S.profile&&S.profile.bg_image&&S.profile.bg_image.startsWith("/uploads/")?S.profile.bg_image:"");
   delBgBtn.style.display=cur?"inline-block":"none";
 }
 async function deleteUploadedBg(){
-  const cur=(bgKeepSel.value&&bgKeepSel.value.startsWith("/uploads/"))?bgKeepSel.value:(S&&S.profile&&S.profile.bg_image||"");
+  const cur=(bgPreset.value&&bgPreset.value.startsWith("/uploads/"))?bgPreset.value:(S&&S.profile&&S.profile.bg_image||"");
   if(!cur.startsWith("/uploads/"))return;
   const fname=cur.split("/").pop();
   await fetch("/api/backgrounds/"+encodeURIComponent(fname),{method:"DELETE"});
-  bgKeepSel.value="none";
+  bgPreset.value="none";
   await load();
   refreshUploadedBgs();
 }
