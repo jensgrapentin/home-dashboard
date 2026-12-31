@@ -415,7 +415,7 @@ def get_state(profile_id: int = 1):
         c.close()
         return {"needs_setup": True, "profiles": [], "profile": {"id": 0, "name": "", "theme": "auto", "lang": "de", "tile_size": "md", "avatar": "👤", "bg_image": "", "bg_dim": "0.75", "card_bg": "", "card_txt": "", "hidden_ids": "[]", "order_ids": "[]"}, "items": [], "categories": [], "events": [], "settings": settings, "host_ip": get_host_ip()}
     prof = next((p for p in profiles if p["id"] == profile_id), profiles[0])
-    items = [dict(r) for r in c.execute("SELECT * FROM items WHERE profile_id = ? OR (profile_id = 0 AND ? = 1)", (prof["id"], prof["id"])).fetchall()]
+    items = [dict(r) for r in c.execute("SELECT * FROM items WHERE profile_id IN (0, ?)", (prof["id"],)).fetchall()]
     cats = [r["name"] for r in c.execute("SELECT name FROM categories ORDER BY sort_order, rowid").fetchall()]
     for it in items:
         if it["category"] not in cats: cats.append(it["category"])
