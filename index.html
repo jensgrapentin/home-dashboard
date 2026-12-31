@@ -154,6 +154,13 @@ header .av-pill, header .csel-btn, header > div > button {
 }
 
 .csel-list{z-index:3000!important}
+
+#evBar { position: relative; z-index: 15; }
+@media (max-width: 900px) {
+  body:not(.force-desktop) .modal .mbox { width: 96vw !important; max-width: 96vw !important; max-height: 90vh !important; padding: 14px !important; }
+}
+body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !important; max-height: 90vh !important; padding: 14px !important; }
+
 </style></head><body><div id="bgParticles"></div>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
@@ -206,7 +213,7 @@ header .av-pill, header .csel-btn, header > div > button {
       <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
     </div>
   </div>
-</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button class="pri" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
+</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 <div id="sections"></div>
 <div class="modal" id="itemMod"><div class="mbox">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="itemTitle"></h3><button onclick="closeMod('itemMod')">✕</button></div>
