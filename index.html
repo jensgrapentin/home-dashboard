@@ -334,7 +334,7 @@ header .av-pill, header .csel-btn, header > div > button {
       <div class="lbl">🧙 Einrichtungs-Assistent / Setup Wizard</div>
       <div class="row" style="justify-content:space-between">
         <span style="font-size:.83rem;color:var(--mut)">Profile zurücksetzen und den Erst-Einrichtungs-Assistenten erneut starten.</span>
-        <button type="button" onclick="startSetupReset()">🧙 Assistent starten</button>
+        <button type="button" class="pri" onclick="startSetupReset()">🧙 Assistent starten</button>
       </div>
     </div>
 
@@ -848,7 +848,7 @@ function switchProf(id){localStorage.setItem("hd_pid",id);load()}
 async function addProf(){const n=newUserInp.value.trim();if(!n)return;newUserInp.value="";const r=await(await fetch("/api/profiles",{method:"POST",body:JSON.stringify({name:n})})).json();switchProf(r.id)}
 async function renProf(id,old){const d=I18N[S.profile.lang]||I18N.de;const n=await uiPrompt(d.renamePrompt,old);if(!n||!n.trim())return;await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({name:n.trim()})});load()}
 async function delProf(id){const d=I18N[S.profile.lang]||I18N.de;if(!(await uiConfirm(d.confirmDel)))return;await fetch("/api/profile/"+id,{method:"DELETE"});if(S.profile.id===id)localStorage.setItem("hd_pid",1);load()}
-function openItem(id,cat="Lesezeichen"){manualIco=Boolean(id);const it=id?S.items.find(x=>x.id===id):{id:"",kind:cat==="Lesezeichen"?"bookmark":"app",category:cat,icon:"🔗",name:"",sub:"",url:"",profile_id:0};mId.value=it.id;mKind.value=it.kind;mCat.value=it.category;mIco.value=it.icon;mName.value=it.name;mSub.value=it.sub;mUrl.value=it.url;mScope.value=it.profile_id?"1":"0";updPrev();filterIcons("");itemMod.classList.add("open")}
+function openItem(id,cat="Lesezeichen"){manualIco=Boolean(id);const it=id?S.items.find(x=>x.id===id):{id:"",kind:cat==="Lesezeichen"?"bookmark":"app",category:cat,icon:"🔗",name:"",sub:"",url:"",profile_id:(S&&S.profile?S.profile.id:1)};mId.value=it.id;mKind.value=it.kind;mCat.value=it.category;mIco.value=it.icon;mName.value=it.name;mSub.value=it.sub;mUrl.value=it.url;mScope.value=(id&&it.profile_id===0)?"0":"1";updPrev();filterIcons("");itemMod.classList.add("open")}
 async function saveItem(){const d={id:mId.value?Number(mId.value):null,kind:mKind.value,category:mCat.value||"Allgemein",icon:mIco.value||"🔗",name:mName.value,sub:mSub.value,url:mUrl.value,profile_id:mScope.value==="1"?S.profile.id:0};if(!d.name)return;await fetch("/api/items",{method:"POST",body:JSON.stringify(d)});closeMod("itemMod");load()}
 async function delItem(id){const d=I18N[S.profile.lang]||I18N.de;if(!(await uiConfirm(d.confirmDel)))return;await fetch("/api/items/"+id,{method:"DELETE"});load()}
 function updMap(){const la=parseFloat(sLat.value)||52.52,lo=parseFloat(sLon.value)||13.41,d=0.06;osmFrame.src=String.fromCharCode(104,116,116,112,115,58,47,47,119,119,119,46,111,112,101,110,115,116,114,101,101,116,109,97,112,46,111,114,103,47,101,120,112,111,114,116,47,101,109,98,101,100,46,104,116,109,108,63,98,98,111,120,61)+(lo-d)+","+(la-d)+","+(lo+d)+","+(la+d)+"&layer=mapnik&marker="+la+","+lo}
@@ -868,7 +868,7 @@ async function scanDocker(){
 async function impApp(name,slug,url,cat,btn){
   await ensureIcons();
   const ic=ALL_ICONS.includes(slug)?"icon:"+slug:"🐳";
-  await fetch("/api/items",{method:"POST",body:JSON.stringify({kind:"app",category:cat||"System",icon:ic,name:name,sub:"Docker App",url:url,profile_id:0})});
+  await fetch("/api/items",{method:"POST",body:JSON.stringify({kind:"app",category:cat||"System",icon:ic,name:name,sub:"Docker App",url:url,profile_id:(S&&S.profile?S.profile.id:1)})});
   btn.outerHTML='<span style="color:#10b981;font-weight:600">✓</span>';load();
 }
 function renderHelpGuide(){
@@ -1223,9 +1223,9 @@ async function hostPower(act){
 
 (function(){
   let dragBlockUntil=0;
-  ["pointermove","mousemove","touchmove"].forEach(ev=>document.addEventListener(ev,e=>{if(e.buttons>0||e.touches)dragBlockUntil=Date.now()+350;},true));
+  ["pointermove","mousemove","touchmove"].forEach(ev=>document.addEventListener(ev,e=>{if(e.buttons>0||(e.touches&&e.touches.length>1))dragBlockUntil=Date.now()+350;},true));
   document.addEventListener("click",e=>{
-    const inWidget=e.target&&e.target.closest&&e.target.closest(".top-widgets,.clk-box,#wBox,#sysBox,.ev-bar");
+    const inWidget=e.target&&e.target.closest&&e.target.closest(".clk-box,#wBox,#sysBox");
     if(!inWidget)return;
     const isEditing=document.body.classList.contains("editing")||(typeof EDIT!=="undefined"&&EDIT);
     if(isEditing||Date.now()<dragBlockUntil){
@@ -1377,7 +1377,7 @@ async function finishWizard(){
   }
   await fetch("/api/settings",{method:"POST",body:JSON.stringify(setBody)});
   if(wizAutoScan.checked){
-    try{await fetch("/api/docker/auto-setup",{method:"POST",body:JSON.stringify({reset:false})});}catch(e){}
+    try{await fetch("/api/docker/auto-setup",{method:"POST",body:JSON.stringify({reset:false,profile_id:newId})});}catch(e){}
   }
   localStorage.setItem("hd_pid",newId);
   wizMod.classList.remove("open");

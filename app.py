@@ -415,7 +415,7 @@ def get_state(profile_id: int = 1):
         c.close()
         return {"needs_setup": True, "profiles": [], "profile": {"id": 0, "name": "", "theme": "auto", "lang": "de", "tile_size": "md", "avatar": "👤", "bg_image": "", "bg_dim": "0.75", "card_bg": "", "card_txt": "", "hidden_ids": "[]", "order_ids": "[]"}, "items": [], "categories": [], "events": [], "settings": settings, "host_ip": get_host_ip()}
     prof = next((p for p in profiles if p["id"] == profile_id), profiles[0])
-    items = [dict(r) for r in c.execute("SELECT * FROM items WHERE profile_id IN (0, ?)", (prof["id"],)).fetchall()]
+    items = [dict(r) for r in c.execute("SELECT * FROM items WHERE profile_id = ? OR (profile_id = 0 AND ? = 1)", (prof["id"], prof["id"])).fetchall()]
     cats = [r["name"] for r in c.execute("SELECT name FROM categories ORDER BY sort_order, rowid").fetchall()]
     for it in items:
         if it["category"] not in cats: cats.append(it["category"])
@@ -560,7 +560,7 @@ async def move_item(iid: int, req: Request):
 @app.delete("/api/items/apps")
 def del_all_apps():
     c = db()
-    c.execute("DELETE FROM items WHERE kind='app'")
+    c.execute("DELETE FROM items WHERE kind='app' AND profile_id IN (0, ?)", (target_pid,))
     cleanup_empty_categories(c)
     c.commit(); c.close()
     return {"ok": True}
@@ -715,6 +715,7 @@ async def docker_scan():
 async def docker_auto_setup(req: Request):
     d = await req.json()
     reset_all = bool(d.get("reset", False))
+    target_pid = int(d.get("profile_id", 0))
     sock = "/var/run/docker.sock"
     if not os.path.exists(sock): return JSONResponse({"error": "No docker socket"}, 400)
     await list_icons()
@@ -723,7 +724,7 @@ async def docker_auto_setup(req: Request):
     skip = ("postgres", "redis", "valkey", "gotenberg", "tika", "autoheal", "tailscale", "home-dashboard")
     c = db()
     if reset_all:
-        c.execute("DELETE FROM items WHERE kind='app'")
+        c.execute("DELETE FROM items WHERE kind='app' AND profile_id IN (0, ?)", (target_pid,))
         cleanup_empty_categories(c)
     existing_urls = {r["url"] for r in c.execute("SELECT url FROM items").fetchall()}
     added = 0
