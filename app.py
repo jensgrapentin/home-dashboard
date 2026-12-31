@@ -84,6 +84,13 @@ def init_db():
     if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
     if "profile_id" not in ecols: c.execute("ALTER TABLE events ADD COLUMN profile_id INTEGER DEFAULT 0")
     if "list_name" not in ecols: c.execute("ALTER TABLE events ADD COLUMN list_name TEXT DEFAULT 'Allgemein'")
+    if "end_dt" not in ecols: c.execute("ALTER TABLE events ADD COLUMN end_dt TEXT DEFAULT ''")
+    if "all_day" not in ecols: c.execute("ALTER TABLE events ADD COLUMN all_day INTEGER DEFAULT 0")
+    c.execute("CREATE TABLE IF NOT EXISTS event_lists (name TEXT PRIMARY KEY, color TEXT DEFAULT '#3b82f6')")
+    if c.execute("SELECT COUNT(*) FROM event_lists").fetchone()[0] == 0:
+        c.executemany("INSERT INTO event_lists (name, color) VALUES (?, ?)", [
+            ("Allgemein", "#3b82f6"), ("Dienstplan", "#8b5cf6"), ("Müllplan", "#10b981"), ("Geburtstage", "#f59e0b")
+        ])
     ddg_def = bytes.fromhex("68747470733a2f2f6475636b6475636b676f2e636f6d2f3f713d").decode()
     om_def = bytes.fromhex("68747470733a2f2f6170692e6f70656e2d6d6574656f2e636f6d2f76312f666f7265636173743f").decode() + "latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m"
     defaults = [
@@ -422,15 +429,35 @@ def get_state(profile_id: int = 1):
     for it in items:
         if it["category"] not in cats: cats.append(it["category"])
     events = [dict(r) for r in c.execute("SELECT * FROM events WHERE profile_id IN (0, ?) ORDER BY event_dt ASC", (prof["id"],)).fetchall()]
+    event_lists = [dict(r) for r in c.execute("SELECT * FROM event_lists ORDER BY rowid").fetchall()]
     sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}
     c.close()
-    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
+    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "event_lists": event_lists, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
+
+@app.post("/api/event-lists")
+async def save_event_list(req: Request):
+    d = await req.json(); c = db()
+    nm = (d.get("name") or "").strip()
+    col = (d.get("color") or "#3b82f6").strip()
+    if nm:
+        c.execute("INSERT OR REPLACE INTO event_lists (name, color) VALUES (?, ?)", (nm, col))
+        c.commit()
+    c.close(); return {"ok": True}
+
+@app.delete("/api/event-lists/{name}")
+def del_event_list(name: str):
+    c = db()
+    c.execute("DELETE FROM event_lists WHERE name=?", (name,))
+    c.execute("UPDATE events SET list_name='Allgemein' WHERE list_name=?", (name,))
+    c.commit(); c.close(); return {"ok": True}
 
 @app.post("/api/events")
 async def add_event(req: Request):
     d = await req.json(); c = db()
-    c.execute("INSERT INTO events (title, event_dt, repeat, notify_ntfy, profile_id, list_name) VALUES (?, ?, ?, ?, ?, ?)",
-              (d["title"].strip(), d["event_dt"], d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), (d.get("list_name") or "Allgemein").strip() or "Allgemein"))
+    ln = (d.get("list_name") or "Allgemein").strip() or "Allgemein"
+    c.execute("INSERT OR IGNORE INTO event_lists (name, color) VALUES (?, ?)", (ln, "#3b82f6"))
+    c.execute("INSERT INTO events (title, event_dt, end_dt, all_day, repeat, notify_ntfy, profile_id, list_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln))
     c.commit(); c.close(); return {"ok": True}
 
 @app.delete("/api/events/{eid}")
