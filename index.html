@@ -136,12 +136,31 @@ body.force-mobile .g2 { grid-template-columns: 1fr !important; }
 #wizMod.open { display: flex !important; }
 #wizMod .mod-card { background: var(--card); color: var(--txt); border: 1px solid var(--brd); border-radius: 16px; padding: 22px; width: 100%; max-width: 540px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
 
+
+header .av-pill, header .csel-btn, header > div > button {
+  height: 36px !important;
+  min-height: 36px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: .88rem !important;
+  border-radius: 10px !important;
+}
+#fsToggleBtn, #editBtn, header > div > button:last-child {
+  width: 36px !important;
+  padding: 0 !important;
+  font-size: 1rem !important;
+}
+
+.csel-list{z-index:3000!important}
 </style></head><body><div id="bgParticles"></div>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
   <form class="sb" onsubmit="doSearch(event)"><input id="q" autocomplete="off" onfocus="showHist()" oninput="render()" autofocus><div class="shist" id="sHistBox"></div><button class="pri" data-i18n="searchBtn"></button></form>
   <div class="top-actions">
     <div class="av-pill" id="avPillBox" onclick="toggleProfMenu(event)"><span id="curAv" class="av-img">👤</span><span id="curProfLbl" style="font-size:.88rem;font-weight:500;padding:0 4px">Standard</span><span style="font-size:.65rem;opacity:.7">▼</span><select id="profSel" hidden onchange="switchProf(this.value)"></select><div class="prof-menu" id="profMenu"></div></div>
+    <button id="fsToggleBtn" onclick="toggleFullScreen()" title="Vollbild / Fullscreen">⛶</button>
     <select id="viewModeSel" aria-label="Ansicht" onchange="localStorage.setItem('hd_vmode',this.value);applyViewMode(this.value)"><option value="auto">🔄 Auto</option><option value="mobile">📱 Mobil</option><option value="desktop">🖥️ Desktop</option></select>
     <button id="editBtn" onclick="toggleEdit()">✏️</button>
     <button onclick="openSet()">⚙️</button>
@@ -699,7 +718,7 @@ function applyLang(l){renderHelpGuide();const d=I18N[l]||I18N.de;document.queryS
 function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.startsWith(":"))return "http://"+getHost()+u;if(u.startsWith("https://:"))return "https://"+getHost()+u.slice(8);if(!u.startsWith("http://")&&!u.startsWith("https://"))return(/^(127\.|192\.168\.|10\.|172\.|localhost)/.test(u)?"http://":"https://")+u;return u}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 async function load(){
-  S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.needs_setup){openWizard();return;}if(S.host_ip)SERVER_IP=S.host_ip;
+  const _hasPid=!!localStorage.getItem("hd_pid");S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.needs_setup||!_hasPid){openWizard();}if(S.host_ip)SERVER_IP=S.host_ip;
       profSel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+p.name+'</option>').join("");
   curAv.innerHTML=renderAvHtml(S.profile.avatar);
   const dt=S.settings.dash_title||"Home Dashboard",di=S.settings.dash_icon||"🏠";
@@ -885,8 +904,8 @@ function openSet(){if(typeof updAutoThemeBox==='function')updAutoThemeBox();setT
   fetch("/api/about").then(r=>r.json()).then(a=>{if(typeof aboutVer!=="undefined")aboutVer.textContent=a.version;if(typeof aboutDate!=="undefined")aboutDate.textContent=a.build_date;}).catch(()=>{});
   const isEn=(S&&S.profile.lang)==="en";
   renderHelpGuide();if(false)helpGuideBox.innerHTML=isEn?
-    "<b>📱 Mobile Mode &amp; View Switcher:</b> Automatically adapts to smartphones and tablets, or switch manually between <i>Auto</i>, <i>Mobile</i>, and <i>Desktop</i> in the top bar.<br><b>🧙 Setup Wizard:</b> Launches automatically on fresh installations or after resetting user profiles to configure profile, theme, weather, and services.<br><b>✏️ Edit Mode:</b> Click the pencil icon at the top right to add apps/bookmarks, edit tiles, resize/move widgets without accidental clicks, or change the dashboard title &amp; logo.<br><b>🐳 Docker Auto-Discovery:</b> Under <i>System &amp; Backup</i> you can scan running Docker containers &amp; TrueNAS SCALE, start the setup wizard, or safely reboot/shut down the host server, import them selectively, or reset all apps.<br><b>🔖 Bookmarks:</b> Import standard <code>bookmarks.html</code> files from any browser or bookmark manager with automatic categorization, or export your dashboard links.<br><b>🎨 Design &amp; Profiles:</b> Every family member has their own profile with independent theme, wallpaper, and custom colors.<br><b>📅 Events &amp; Push:</b> Click the clock or <i>+ Event / Alarm</i> for reminders with optional chime and <code>ntfy.sh</code> push notifications.":
-    "<b>📱 Mobiler Modus &amp; Ansichts-Umschalter:</b> Passt sich automatisch an Handy und Tablet an – oder wechsle oben manuell zwischen <i>Auto</i>, <i>Mobil</i> und <i>Desktop</i>.<br><b>🧙 Einrichtungs-Assistent:</b> Startet automatisch bei einer frischen Installation oder nach dem Zurücksetzen der Benutzer, um Profil, Theme, Wetter und Dienste einzurichten.<br><b>✏️ Bearbeiten-Modus:</b> Klicke oben rechts auf den Stift, um Apps/Lesezeichen hinzuzufügen, Kacheln anzupassen, Widgets ohne versehentliches Öffnen zu verschieben/skalieren oder Titel &amp; Logo zu ändern.<br><b>🐳 Docker-Erkennung:</b> Unter <i>System &amp; Backup</i> kannst du laufende Docker-Container &amp; TrueNAS SCALE scannen, den Einrichtungs-Assistenten starten oder den Host-Server sicher neu starten/herunterfahren, gezielt importieren oder komplett neu einrichten.<br><b>🔖 Lesezeichen:</b> Importiere <code>bookmarks.html</code>-Dateien aus Browsern oder Lesezeichen-Managern inklusive automatischer Kategorisierung oder exportiere deine Links.<br><b>🎨 Design &amp; Profile:</b> Jedes Familienmitglied hat ein eigenes Profil mit individuellem Theme, Hintergrundbild und eigenen Farben.<br><b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
+    "<b>📱 Mobile Mode &amp; View Switcher:</b> Automatically adapts to smartphones and tablets, or switch manually between <i>Auto</i>, <i>Mobile</i>, and <i>Desktop</i> plus a <b>Fullscreen toggle (⛶)</b> in the top bar.<br><b>🧙 Setup Wizard:</b> Launches automatically on fresh installations, new devices, or after resetting user profiles (with all 28 themes) to configure profile, theme, weather, and services.<br><b>✏️ Edit Mode:</b> Click the pencil icon at the top right to add apps/bookmarks, edit tiles, resize/move widgets without accidental clicks, or change the dashboard title &amp; logo.<br><b>🐳 Docker Auto-Discovery:</b> Under <i>System &amp; Backup</i> you can scan running Docker containers &amp; TrueNAS SCALE, start the setup wizard, or safely reboot/shut down the host server, import them selectively, or reset all apps.<br><b>🔖 Bookmarks:</b> Import standard <code>bookmarks.html</code> files from any browser or bookmark manager with automatic categorization, or export your dashboard links.<br><b>🎨 Design &amp; Profiles:</b> Every family member has their own profile with independent theme, wallpaper, and custom colors.<br><b>📅 Events &amp; Push:</b> Click the clock or <i>+ Event / Alarm</i> for reminders with optional chime and <code>ntfy.sh</code> push notifications.":
+    "<b>📱 Mobiler Modus &amp; Ansichts-Umschalter:</b> Passt sich automatisch an Handy und Tablet an – oder wechsle oben manuell zwischen <i>Auto</i>, <i>Mobil</i> und <i>Desktop</i> sowie einen <b>Vollbild-Button (⛶)</b>.<br><b>🧙 Einrichtungs-Assistent:</b> Startet automatisch bei einer frischen Installation, auf neuen Geräten oder nach dem Zurücksetzen der Benutzer (inkl. aller 28 Themes), um Profil, Theme, Wetter und Dienste einzurichten.<br><b>✏️ Bearbeiten-Modus:</b> Klicke oben rechts auf den Stift, um Apps/Lesezeichen hinzuzufügen, Kacheln anzupassen, Widgets ohne versehentliches Öffnen zu verschieben/skalieren oder Titel &amp; Logo zu ändern.<br><b>🐳 Docker-Erkennung:</b> Unter <i>System &amp; Backup</i> kannst du laufende Docker-Container &amp; TrueNAS SCALE scannen, den Einrichtungs-Assistenten starten oder den Host-Server sicher neu starten/herunterfahren, gezielt importieren oder komplett neu einrichten.<br><b>🔖 Lesezeichen:</b> Importiere <code>bookmarks.html</code>-Dateien aus Browsern oder Lesezeichen-Managern inklusive automatischer Kategorisierung oder exportiere deine Links.<br><b>🎨 Design &amp; Profile:</b> Jedes Familienmitglied hat ein eigenes Profil mit individuellem Theme, Hintergrundbild und eigenen Farben.<br><b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
   setMod.classList.add("open");
 }
 async function saveSet(){if(typeof scKeySearch!=="undefined")localStorage.setItem("hd_shortcuts",JSON.stringify({search:scKeySearch.value.trim(),edit:scKeyEdit.value.trim(),event:scKeyEvent.value.trim()}));const body={weather_url:sWeather.value,search_url:sSearch.value,ntfy_url:sNtfy.value,lan_ip:sLanIp.value.trim(),location_name:sLocName.value,lat:sLat.value,lon:sLon.value};if(typeof chkClock!=="undefined"){body.show_clock=chkClock.checked?"1":"0";body.show_events=chkEvents.checked?"1":"0";body.show_status=chkStatus.checked?"1":"0";body.alarm_sound=chkGong.checked?"1":"0";body.show_search=chkSearch.checked?"1":"0";body.show_weather=chkWeather.checked?"1":"0";if(typeof chkSys!=="undefined")body.show_sys=chkSys.checked?"1":"0";if(typeof chkSysCpu!=="undefined"){body.show_sys_cpu=chkSysCpu.checked?"1":"0";body.show_sys_ram=chkSysRam.checked?"1":"0";body.show_sys_disk=chkSysDisk.checked?"1":"0";body.show_sys_up=chkSysUp.checked?"1":"0";body.show_sys_dk=chkSysDk.checked?"1":"0";body.show_sys_tmp=chkSysTmp.checked?"1":"0";}}await fetch("/api/settings",{method:"POST",body:JSON.stringify(body)});closeMod("setMod");load();ldW();}
@@ -1278,8 +1297,37 @@ function cycleViewMode(){
 applyViewMode(localStorage.getItem("hd_vmode")||"auto");
 
 
+
+function toggleFullScreen(){
+  const doc=document,el=doc.documentElement;
+  const isFs=doc.fullscreenElement||doc.webkitFullscreenElement||doc.body.classList.contains("ios-fs");
+  if(!isFs){
+    if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+    else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+    else{doc.body.classList.add("ios-fs");window.scrollTo(0,1);}
+  }else{
+    if(doc.exitFullscreen)doc.exitFullscreen().catch(()=>{});
+    else if(doc.webkitExitFullscreen)doc.webkitExitFullscreen();
+    doc.body.classList.remove("ios-fs");
+  }
+}
+function pickExistingProfile(id){
+  localStorage.setItem("hd_pid",id);
+  wizMod.classList.remove("open");
+  load();
+}
+
 function openWizard(){
   wizNext(1);
+  if(typeof themeSel!=="undefined"&&typeof wizTheme!=="undefined"){
+    wizTheme.innerHTML=themeSel.innerHTML;
+    wizTheme.onchange=function(){if(typeof applyTheme==="function")applyTheme(this.value);};
+  }
+  const exBox=document.getElementById("wizExistingBox"),exList=document.getElementById("wizExistList");
+  if(exBox&&exList&&S&&S.profiles&&S.profiles.length){
+    exBox.style.display="block";
+    exList.innerHTML=S.profiles.map(p=>'<button type="button" onclick="pickExistingProfile('+p.id+')">'+(p.avatar||"👤")+' '+p.name+'</button>').join("");
+  }else if(exBox){exBox.style.display="none";}
   if(S&&S.settings&&S.settings.dash_title)wizDashTitle.value=S.settings.dash_title;
   if(S&&S.settings&&S.settings.location_name)wizCity.value=S.settings.location_name;
   wizMod.classList.add("open");
@@ -1353,6 +1401,12 @@ async function startSetupReset(){
       <span id="wizStepLbl" style="font-size:.82rem;color:var(--mut);font-weight:600">Schritt 1 / 3</span>
     </div>
     <div id="wizStep1">
+    <div id="wizExistingBox" style="display:none;margin-bottom:14px;padding:10px;border:1px solid var(--brd);border-radius:10px;background:rgba(128,128,128,.07)">
+      <div class="lbl" style="margin-bottom:6px" id="wizLblExist">👋 Bestehendes Profil auf diesem Gerät nutzen:</div>
+      <div id="wizExistList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <div style="font-size:.78rem;color:var(--mut);margin-top:8px" id="wizOrNew">— oder unten ein neues eigenes Profil erstellen —</div>
+    </div>
+
       <p style="font-size:.88rem;color:var(--mut);margin-top:0" id="wizSub1">Lege dein erstes Benutzerprofil und den Namen deines Dashboards fest.</p>
       <div class="g2" style="margin-bottom:10px">
         <div><label class="lbl" id="wizLblLang">Sprache / Language</label>
