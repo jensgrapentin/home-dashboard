@@ -82,6 +82,8 @@ def init_db():
         if col not in cols: c.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT DEFAULT {df}")
     ecols = [r["name"] for r in c.execute("PRAGMA table_info(events)").fetchall()]
     if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
+    if "profile_id" not in ecols: c.execute("ALTER TABLE events ADD COLUMN profile_id INTEGER DEFAULT 0")
+    if "list_name" not in ecols: c.execute("ALTER TABLE events ADD COLUMN list_name TEXT DEFAULT 'Allgemein'")
     ddg_def = bytes.fromhex("68747470733a2f2f6475636b6475636b676f2e636f6d2f3f713d").decode()
     om_def = bytes.fromhex("68747470733a2f2f6170692e6f70656e2d6d6574656f2e636f6d2f76312f666f7265636173743f").decode() + "latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m"
     defaults = [
@@ -419,7 +421,7 @@ def get_state(profile_id: int = 1):
     cats = [r["name"] for r in c.execute("SELECT name FROM categories ORDER BY sort_order, rowid").fetchall()]
     for it in items:
         if it["category"] not in cats: cats.append(it["category"])
-    events = [dict(r) for r in c.execute("SELECT * FROM events ORDER BY event_dt ASC").fetchall()]
+    events = [dict(r) for r in c.execute("SELECT * FROM events WHERE profile_id IN (0, ?) ORDER BY event_dt ASC", (prof["id"],)).fetchall()]
     sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}
     c.close()
     return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
@@ -427,8 +429,8 @@ def get_state(profile_id: int = 1):
 @app.post("/api/events")
 async def add_event(req: Request):
     d = await req.json(); c = db()
-    c.execute("INSERT INTO events (title, event_dt, repeat, notify_ntfy) VALUES (?, ?, ?, ?)",
-              (d["title"].strip(), d["event_dt"], d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0))
+    c.execute("INSERT INTO events (title, event_dt, repeat, notify_ntfy, profile_id, list_name) VALUES (?, ?, ?, ?, ?, ?)",
+              (d["title"].strip(), d["event_dt"], d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), (d.get("list_name") or "Allgemein").strip() or "Allgemein"))
     c.commit(); c.close(); return {"ok": True}
 
 @app.delete("/api/events/{eid}")
