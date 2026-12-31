@@ -737,7 +737,7 @@ let activeEvList="ALL",calTarget="start";
 function setEvListFilter(l){activeEvList=l;renderEvents();}
 function evListIcon(l){const x=(l||"").toLowerCase();if(x.includes("dienst"))return "🗓️";if(x.includes("müll")||x.includes("muell"))return "🗑️";if(x.includes("geburt"))return "🎂";if(x.includes("einkauf"))return "🛒";return "🏷️";}
 function evCatColor(l){const found=(S&&S.event_lists||[]).find(x=>x.name===l);return found?found.color:"#3b82f6";}
-function evAllUsersTxt(){return (S&&S.profile.lang)==="en"?"🌐 All Users (Family)":"🌐 Alle Nutzer (Familie)";}
+function evAllUsersTxt(){return (S&&S.profile.lang)==="en"?"🌐 All Users":"🌐 Alle Nutzer";}
 function evAllDayTxt(){return (S&&S.profile.lang)==="en"?"(All Day)":"(Ganztägig)";}
 function evOwnerBadge(pid){if(!pid||pid===0)return '<span title="Alle Nutzer" style="opacity:.75;font-size:.78rem">🌐</span>';const p=(S&&S.profiles||[]).find(u=>u.id===pid);return p?'<span title="'+p.name+'" style="opacity:.8;font-size:.78rem">'+(p.avatar||'👤')+'</span>':'';}
 function fmtEvRange(e){const s=(e.event_dt||"").replace("T"," "),en=(e.end_dt||"").replace("T"," "),sp=e.all_day?s.slice(0,10)+" '+evAllDayTxt()+'":s;if(!en)return sp;return sp+" → "+(e.all_day?en.slice(0,10):en);}
