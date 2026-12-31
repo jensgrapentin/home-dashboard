@@ -398,7 +398,7 @@ body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !import
     <div>
       <label class="lbl" style="font-size:.78rem;color:var(--mut)">🏷️ Kategorie</label>
       <div style="display:flex;gap:4px;align-items:center">
-        <span id="evCatDot" style="width:14px;height:14px;border-radius:50%;background:#3b82f6;flex-shrink:0;border:1px solid rgba(0,0,0,.2)"></span>
+        <span id="evCatDot" style="display:none" style="width:14px;height:14px;border-radius:50%;background:#3b82f6;flex-shrink:0;border:1px solid rgba(0,0,0,.2)"></span>
         <select id="evList" style="flex:1" onchange="updEvCatDot()"></select>
         <button type="button" title="Neue Kategorie" style="padding:6px 8px" onclick="openEvCatEdit(false)">➕</button>
         <button type="button" title="Kategorie bearbeiten" style="padding:6px 8px" onclick="openEvCatEdit(true)">✏️</button>
@@ -783,7 +783,17 @@ function toggleEvEnd(){evEndRow.style.display=evHasEnd.checked?"block":"none";if
 function openCalPop(t){calTarget=t;const dv=t==="start"?evStartD.value:evEndD.value,tv=t==="start"?evStartT.value:evEndT.value;calPickD.value=deToIsoDate(dv)||new Date().toISOString().slice(0,10);calPickT.value=(tv&&tv.length===5)?tv:"12:00";calPickT.style.display=evAllDay.checked?"none":"inline-block";calPop.style.display="block";}
 function confirmCalPop(){const de=isoToDeDate(calPickD.value);if(calTarget==="start"){if(de)evStartD.value=de;if(!evAllDay.checked&&calPickT.value)evStartT.value=calPickT.value;}else{if(de)evEndD.value=de;if(!evAllDay.checked&&calPickT.value)evEndT.value=calPickT.value;}calPop.style.display="none";}
 function updEvCatDot(){const c=evCatColor(evList.value);if(typeof evCatDot!=="undefined")evCatDot.style.background=c;evList.style.color=c;evList.style.fontWeight="600";}
-function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length)?S.event_lists:[{name:"Allgemein",color:"#3b82f6"}];evList.innerHTML=cats.map(c=>'<option value="'+c.name+'" data-col="'+c.color+'" style="color:'+c.color+';font-weight:600"'+(c.name===sel?' selected':'')+'>● '+c.name+'</option>').join('');updEvCatDot();if(evList._cselSync)evList._cselSync();}
+function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length)?S.event_lists:[{name:"Allgemein",color:"#3b82f6"}];evList.innerHTML=cats.map(c=>'<option value="'+c.name+'" data-col="'+c.color+'" style="color:'+c.color+';font-weight:600"'+(c.name===sel?' selected':'')+'>'+c.name+'</option>').join('');updEvCatDot();
+  if(!evList.dataset.csel){
+    const w=document.createElement("div");w.className="csel-wrap";w.style.flex="1";
+    const b=document.createElement("button");b.type="button";b.className="csel-btn";
+    const l=document.createElement("div");l.className="csel-list";document.body.appendChild(l);
+    evList.parentNode.insertBefore(w,evList);w.appendChild(evList);w.appendChild(b);evList.style.display="none";evList.dataset.csel="1";
+    evList._cselSync=()=>{const c=evCatColor(evList.value);b.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:'+c+'"></span><b style="color:'+c+'">'+evList.value+'</b></span><span>▾</span>';};
+    b.onclick=e=>{e.stopPropagation();const op=l.classList.contains("open");document.querySelectorAll(".csel-list.open").forEach(x=>x.classList.remove("open"));if(op)return;l.innerHTML="";[...evList.options].forEach((o,i)=>{const col=o.dataset.col||"#3b82f6";const it=document.createElement("div");it.className="csel-item"+(i===evList.selectedIndex?" act":"");it.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:'+col+'"></span><span style="color:'+col+';font-weight:600">'+o.textContent+'</span></span>';it.onclick=ev=>{ev.stopPropagation();evList.selectedIndex=i;evList._cselSync();updEvCatDot();l.classList.remove("open");};l.appendChild(it);});const r=b.getBoundingClientRect();l.style.left=r.left+"px";l.style.top=(r.bottom+4)+"px";l.style.minWidth=r.width+"px";l.classList.add("open");};
+  }
+  if(evList._cselSync)evList._cselSync();
+}
 function openEvCatEdit(isEdit){if(isEdit){const cur=evList.value;editEvCatOld.value=cur;newEvCatName.value=cur;newEvCatCol.value=evCatColor(cur);newEvCatBox.style.display="flex";}else{editEvCatOld.value="";newEvCatName.value="";newEvCatCol.value="#3b82f6";newEvCatBox.style.display=newEvCatBox.style.display==="none"?"flex":"none";}if(newEvCatBox.style.display==="flex")newEvCatName.focus();}
 async function saveNewEvCat(){const nm=newEvCatName.value.trim();if(!nm)return;const old=editEvCatOld.value;if(old){await fetch("/api/event-lists/"+encodeURIComponent(old),{method:"PUT",body:JSON.stringify({name:nm,color:newEvCatCol.value})});}else{await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:newEvCatCol.value})});}editEvCatOld.value="";newEvCatName.value="";newEvCatBox.style.display="none";await load();fillEvCatSelect(nm);}
 async function delCurEvCat(){const nm=evList.value;if(!nm||nm==="Allgemein")return;await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();fillEvCatSelect("Allgemein");}
@@ -1227,7 +1237,7 @@ function enhanceAllSelects(){
         if(o.hidden||o.disabled)return;
         const it=document.createElement("div");
         it.className="csel-item"+(idx===sel.selectedIndex?" act":"");
-        if(o.dataset&&o.dataset.col){it.style.color=o.dataset.col;it.style.fontWeight="600";it.textContent=o.textContent;}else{it.textContent=o.textContent;}
+        if(o.dataset&&o.dataset.col){it.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:'+o.dataset.col+';flex-shrink:0"></span><span style="color:'+o.dataset.col+';font-weight:600">'+o.textContent+'</span></span>';}else{it.textContent=o.textContent;}
         it.onclick=ev=>{
           ev.stopPropagation();
           sel.selectedIndex=idx;
