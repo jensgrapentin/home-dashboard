@@ -780,14 +780,14 @@ function toggleEvAllDay(){const ad=evAllDay.checked;evStartT.style.display=ad?"n
 function toggleEvEnd(){evEndRow.style.display=evHasEnd.checked?"block":"none";if(evHasEnd.checked&&!evEndD.value)evEndD.value=evStartD.value;}
 function openCalPop(t){calTarget=t;const dv=t==="start"?evStartD.value:evEndD.value,tv=t==="start"?evStartT.value:evEndT.value;calPickD.value=deToIsoDate(dv)||new Date().toISOString().slice(0,10);calPickT.value=(tv&&tv.length===5)?tv:"12:00";calPickT.style.display=evAllDay.checked?"none":"inline-block";calPop.style.display="block";}
 function confirmCalPop(){const de=isoToDeDate(calPickD.value);if(calTarget==="start"){if(de)evStartD.value=de;if(!evAllDay.checked&&calPickT.value)evStartT.value=calPickT.value;}else{if(de)evEndD.value=de;if(!evAllDay.checked&&calPickT.value)evEndT.value=calPickT.value;}calPop.style.display="none";}
-function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length)?S.event_lists:[{name:"Allgemein",color:"#3b82f6"}];evList.innerHTML=cats.map(c=>'<option value="'+c.name+'"'+(c.name===sel?' selected':'')+'>● '+c.name+'</option>').join('');if(evList._cselSync)evList._cselSync();}
+function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length)?S.event_lists:[{name:"Allgemein",color:"#3b82f6"}];evList.innerHTML=cats.map(c=>'<option value="'+c.name+'" data-col="'+c.color+'"'+(c.name===sel?' selected':'')+'>'+c.name+'</option>').join('');if(evList._cselSync)evList._cselSync();}
 function toggleNewEvCat(){newEvCatBox.style.display=newEvCatBox.style.display==="none"?"flex":"none";if(newEvCatBox.style.display==="flex")newEvCatName.focus();}
 async function saveNewEvCat(){const nm=newEvCatName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:newEvCatCol.value})});newEvCatName.value="";newEvCatBox.style.display="none";await load();fillEvCatSelect(nm);}
 async function delCurEvCat(){const nm=evList.value;if(!nm||nm==="Allgemein")return;await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();fillEvCatSelect("Allgemein");}
 function openEvMod(editId=null){
   if(document.body.className.includes("edit")||(document.getElementById("editBtn")&&document.getElementById("editBtn").classList.contains("act"))||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing))return;
   const ev=editId?((S&&S.events||[]).find(x=>x.id===editId)):null;
-  evEditId.value=ev?ev.id:"";
+  evEditId.value=ev?ev.id:"";const _evH=evMod.querySelector("h3");if(_evH)_evH.textContent=ev?"✏️ Termin bearbeiten":(I18N[(S&&S.profile.lang)||"de"]||I18N.de).evTitle;
   calPop.style.display="none";newEvCatBox.style.display="none";
   if(ev){
     evName.value=ev.title||"";
@@ -1224,7 +1224,7 @@ function enhanceAllSelects(){
         if(o.hidden||o.disabled)return;
         const it=document.createElement("div");
         it.className="csel-item"+(idx===sel.selectedIndex?" act":"");
-        it.textContent=o.textContent;
+        if(o.dataset&&o.dataset.col){it.innerHTML='<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:'+o.dataset.col+'"></span>'+o.textContent;}else{it.textContent=o.textContent;}
         it.onclick=ev=>{
           ev.stopPropagation();
           sel.selectedIndex=idx;
