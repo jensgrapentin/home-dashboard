@@ -841,7 +841,12 @@ async function addEvent(){
   else{await fetch("/api/events",{method:"POST",body:JSON.stringify(payload)});}
   closeMod("evMod");load();
 }
-async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});load()}
+async function delEvent(id){
+  const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;
+  if(!(await uiConfirm(d.confirmDel||"Diesen Termin wirklich löschen?")))return;
+  await fetch("/api/events/"+id,{method:"DELETE"});
+  load();
+}
 async function saveBrand(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({dash_title:sDashTitle.value||"Home Dashboard",dash_icon:sDashIco.value||"🏠",show_clock:chkClock.checked?"1":"0",show_events:chkEvents.checked?"1":"0",show_status:chkStatus.checked?"1":"0",alarm_sound:chkGong.checked?"1":"0"})});load()}
 async function testNtfy(){if(typeof chkGong!=="undefined"&&chkGong.checked)playGong();const r=await fetch("/api/ntfy/test",{method:"POST",body:JSON.stringify({url:sNtfy.value})});const res=await r.json();alert(r.ok?"Push erfolgreich gesendet!":"Fehler: "+(res.error||r.status))}
 async function toggleUserVis(id,hid){await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({hidden:hid})});load();}
