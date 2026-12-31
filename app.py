@@ -460,6 +460,15 @@ async def add_event(req: Request):
               (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln))
     c.commit(); c.close(); return {"ok": True}
 
+@app.put("/api/events/{eid}")
+async def update_event(eid: int, req: Request):
+    d = await req.json(); c = db()
+    ln = (d.get("list_name") or "Allgemein").strip() or "Allgemein"
+    c.execute("INSERT OR IGNORE INTO event_lists (name, color) VALUES (?, ?)", (ln, "#3b82f6"))
+    c.execute("UPDATE events SET title=?, event_dt=?, end_dt=?, all_day=?, repeat=?, notify_ntfy=?, profile_id=?, list_name=? WHERE id=?",
+              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, eid))
+    c.commit(); c.close(); return {"ok": True}
+
 @app.delete("/api/events/{eid}")
 def del_event(eid: int):
     c = db(); c.execute("DELETE FROM events WHERE id=?", (eid,)); c.commit(); c.close(); return {"ok": True}

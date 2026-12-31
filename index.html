@@ -392,7 +392,7 @@ body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !import
 </div></div>
 <div class="modal" id="evMod"><div class="mbox" style="width:520px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button type="button" onclick="closeMod('evMod')">✕</button></div>
-  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
+  <input type="hidden" id="evEditId"><input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
   <div class="g2">
     <div><label class="lbl" style="font-size:.78rem;color:var(--mut)">👥 Gilt für</label><select id="evScope" style="width:100%"></select></div>
     <div>
@@ -743,9 +743,9 @@ function renderEvents(){
   allEvBtn.textContent=d.allEvLabel+" ("+allEvs.length+")";
   const listBar=lists.length?'<div style="display:flex;flex-wrap:wrap;gap:5px;width:100%;margin-bottom:4px"><button type="button" style="padding:3px 9px;font-size:.78rem;'+(activeEvList==="ALL"?'background:var(--acc);color:#fff;border-color:var(--acc)':'')+'" onclick="setEvListFilter(\'ALL\')">Alle ('+allEvs.length+')</button>'+lists.map(l=>{const c=evCatColor(l),act=activeEvList===l;return '<button type="button" style="padding:3px 9px;font-size:.78rem;border-left:4px solid '+c+';'+(act?'background:'+c+';color:#fff;border-color:'+c:'')+'" onclick="setEvListFilter(\''+l.replace(/'/g,"\\'")+'\')">'+evListIcon(l)+' '+l+'</button>';}).join("")+'</div>':'';
   const topEvs=evs.slice(0,3);
-  evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{const c=evCatColor(e.list_name||'Allgemein');return '<div class="ev-chip" style="border-left:4px solid '+c+'"><span>'+(e.notified?'🔔':'⏰')+' '+evOwnerBadge(e.profile_id)+' <span style="font-size:.76rem;font-weight:600;color:'+c+'">['+(e.list_name||'Allgemein')+']</span> <b>'+e.title+'</b> ('+fmtEvRange(e)+')</span><span style="cursor:pointer;color:var(--acc)" title="Wiedervorlage +1h" onclick="snoozeEvent('+e.id+',60)">💤</span><span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span></div>';}).join("")+(evs.length>3?'<span style="color:var(--mut);font-size:.82rem;cursor:pointer" onclick="openAllEvMod()">+'+(evs.length-3)+' ...</span>':''):'<span style="color:var(--mut);font-size:.85rem">📅 '+d.noEvents+'</span>');
+  evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{const c=evCatColor(e.list_name||'Allgemein');return '<div class="ev-chip" style="border-left:4px solid '+c+'"><span>'+(e.notified?'🔔':'⏰')+' '+evOwnerBadge(e.profile_id)+' <span style="font-size:.76rem;font-weight:600;color:'+c+'">['+(e.list_name||'Allgemein')+']</span> <b>'+e.title+'</b> ('+fmtEvRange(e)+')</span><span style="cursor:pointer;color:var(--acc)" title="Bearbeiten" onclick="openEvMod('+e.id+')">✏️</span><span style="cursor:pointer;color:var(--acc)" title="Wiedervorlage +1h" onclick="snoozeEvent('+e.id+',60)">💤</span><span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span></div>';}).join("")+(evs.length>3?'<span style="color:var(--mut);font-size:.82rem;cursor:pointer" onclick="openAllEvMod()">+'+(evs.length-3)+' ...</span>':''):'<span style="color:var(--mut);font-size:.85rem">📅 '+d.noEvents+'</span>');
   if(typeof allEvList!=="undefined"){
-    allEvList.innerHTML=evs.length?evs.map(e=>'<div class="urow" style="padding:6px 4px;border-bottom:1px solid var(--brd)"><span>'+(e.notified?'🔔':'⏰')+' <b>'+e.title+'</b> <span style="color:var(--mut);font-size:.8rem">('+e.event_dt.replace("T"," ")+(e.repeat&&e.repeat!=="none"?' • 🔁 '+e.repeat:'')+')</span></span><div class="row" style="gap:4px"><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',15)">'+d.snooze15+'</button><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',60)">'+d.snooze1h+'</button><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',1440)">'+d.snooze1d+'</button><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',10080)">'+d.snooze1w+'</button><button type="button" style="padding:3px 7px;font-size:.76rem;color:#ef4444" onclick="delEvent('+e.id+')">✕</button></div></div>').join(""):'<span style="color:var(--mut);font-size:.85rem">'+d.noEvents+'</span>';
+    allEvList.innerHTML=evs.length?evs.map(e=>'<div class="urow" style="padding:6px 4px;border-bottom:1px solid var(--brd)"><span>'+(e.notified?'🔔':'⏰')+' <b>'+e.title+'</b> <span style="color:var(--mut);font-size:.8rem">('+e.event_dt.replace("T"," ")+(e.repeat&&e.repeat!=="none"?' • 🔁 '+e.repeat:'')+')</span></span><div class="row" style="gap:4px"><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',15)">'+d.snooze15+'</button><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',60)">'+d.snooze1h+'</button><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',1440)">'+d.snooze1d+'</button><button type="button" style="padding:3px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',10080)">'+d.snooze1w+'</button><button type="button" style="padding:3px 7px;font-size:.76rem;color:#ef4444" onclick="closeMod(&quot;allEvMod&quot;);openEvMod('+e.id+')">✏️</button><button style="color:#ef4444" onclick="delEvent('+e.id+')">✕</button></div></div>').join(""):'<span style="color:var(--mut);font-size:.85rem">'+d.noEvents+'</span>';
   }
 }
 function openAllEvMod(){renderEvents();allEvMod.classList.add("open")}
@@ -763,14 +763,37 @@ function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length
 function toggleNewEvCat(){newEvCatBox.style.display=newEvCatBox.style.display==="none"?"flex":"none";if(newEvCatBox.style.display==="flex")newEvCatName.focus();}
 async function saveNewEvCat(){const nm=newEvCatName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:newEvCatCol.value})});newEvCatName.value="";newEvCatBox.style.display="none";await load();fillEvCatSelect(nm);}
 async function delCurEvCat(){const nm=evList.value;if(!nm||nm==="Allgemein")return;await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();fillEvCatSelect("Allgemein");}
-function openEvMod(){
+function openEvMod(editId=null){
   if(document.body.className.includes("edit")||(document.getElementById("editBtn")&&document.getElementById("editBtn").classList.contains("act"))||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing))return;
-  const now=new Date(Date.now()+3600000);
-  evStartD.value=isoToDeDate(now.toISOString().slice(0,10));evStartT.value=now.toTimeString().slice(0,5);
-  evEndD.value="";evEndT.value="";evAllDay.checked=false;evHasEnd.checked=false;toggleEvAllDay();toggleEvEnd();calPop.style.display="none";newEvCatBox.style.display="none";
-  evName.value="";
-  fillEvCatSelect((typeof activeEvList!=="undefined"&&activeEvList!=="ALL")?activeEvList:"Allgemein");
-  if(typeof evScope!=="undefined"&&S&&S.profiles){evScope.innerHTML='<option value="0">🌐 Alle Nutzer (Familie)</option>'+S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+(p.avatar||'👤')+' '+p.name+'</option>').join('');if(evScope._cselSync)evScope._cselSync();}
+  const ev=editId?((S&&S.events||[]).find(x=>x.id===editId)):null;
+  evEditId.value=ev?ev.id:"";
+  calPop.style.display="none";newEvCatBox.style.display="none";
+  if(ev){
+    evName.value=ev.title||"";
+    evStartD.value=isoToDeDate((ev.event_dt||"").slice(0,10));
+    evStartT.value=(ev.event_dt||"").slice(11,16)||"09:00";
+    evAllDay.checked=Boolean(ev.all_day);
+    evHasEnd.checked=Boolean(ev.end_dt);
+    evEndD.value=ev.end_dt?isoToDeDate(ev.end_dt.slice(0,10)):"";
+    evEndT.value=ev.end_dt?(ev.end_dt.slice(11,16)||""):"";
+    evRep.value=ev.repeat||"none";
+    evNtfy.checked=Boolean(ev.notify_ntfy);
+    toggleEvAllDay();toggleEvEnd();
+    fillEvCatSelect(ev.list_name||"Allgemein");
+  }else{
+    const now=new Date(Date.now()+3600000);
+    evStartD.value=isoToDeDate(now.toISOString().slice(0,10));evStartT.value=now.toTimeString().slice(0,5);
+    evEndD.value="";evEndT.value="";evAllDay.checked=false;evHasEnd.checked=false;evRep.value="none";evNtfy.checked=true;
+    toggleEvAllDay();toggleEvEnd();
+    evName.value="";
+    fillEvCatSelect((typeof activeEvList!=="undefined"&&activeEvList!=="ALL")?activeEvList:"Allgemein");
+  }
+  if(typeof evScope!=="undefined"&&S&&S.profiles){
+    const targetPid=ev?(ev.profile_id||0):S.profile.id;
+    evScope.innerHTML='<option value="0"'+(targetPid===0?' selected':'')+'>🌐 Alle Nutzer (Familie)</option>'+S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===targetPid?' selected':'')+'>'+(p.avatar||'👤')+' '+p.name+'</option>').join('');
+    if(evScope._cselSync)evScope._cselSync();
+  }
+  if(evRep._cselSync)evRep._cselSync();
   evMod.classList.add("open");setTimeout(()=>evName.focus(),50);
 }
 async function addEvent(){
@@ -778,7 +801,10 @@ async function addEvent(){
   const ad=evAllDay.checked,st=ad?"00:00":((evStartT.value.trim().length===5)?evStartT.value.trim():"09:00");
   let endDt="";
   if(evHasEnd.checked){const ed=deToIsoDate(evEndD.value.trim())||sd,et=ad?"23:59":((evEndT.value.trim().length===5)?evEndT.value.trim():st);endDt=ed+"T"+et;}
-  await fetch("/api/events",{method:"POST",body:JSON.stringify({title:evName.value,event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein"})});
+  const payload={title:evName.value,event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein"};
+  const eid=evEditId.value;
+  if(eid){await fetch("/api/events/"+eid,{method:"PUT",body:JSON.stringify(payload)});}
+  else{await fetch("/api/events",{method:"POST",body:JSON.stringify(payload)});}
   closeMod("evMod");load();
 }
 async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});load()}
