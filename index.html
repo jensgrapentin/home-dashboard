@@ -398,14 +398,16 @@ body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !import
     <div>
       <label class="lbl" style="font-size:.78rem;color:var(--mut)">🏷️ Kategorie</label>
       <div style="display:flex;gap:4px;align-items:center">
-        <select id="evList" style="flex:1"></select>
-        <button type="button" title="Neue Kategorie / Farbe" style="padding:6px 9px" onclick="toggleNewEvCat()">➕</button>
-        <button type="button" title="Gewählte Kategorie löschen" style="padding:6px 9px;color:#ef4444" onclick="delCurEvCat()">🗑️</button>
+        <span id="evCatDot" style="width:14px;height:14px;border-radius:50%;background:#3b82f6;flex-shrink:0;border:1px solid rgba(0,0,0,.2)"></span>
+        <select id="evList" style="flex:1" onchange="updEvCatDot()"></select>
+        <button type="button" title="Neue Kategorie" style="padding:6px 8px" onclick="openEvCatEdit(false)">➕</button>
+        <button type="button" title="Kategorie bearbeiten" style="padding:6px 8px" onclick="openEvCatEdit(true)">✏️</button>
+        <button type="button" title="Kategorie löschen" style="padding:6px 8px;color:#ef4444" onclick="delCurEvCat()">🗑️</button>
       </div>
     </div>
   </div>
   <div id="newEvCatBox" style="display:none;padding:8px;border:1px solid var(--brd);border-radius:8px;background:rgba(128,128,128,.07);gap:6px;align-items:center">
-    <input id="newEvCatName" placeholder="Kategoriename..." style="flex:1">
+    <input type="hidden" id="editEvCatOld"><input id="newEvCatName" placeholder="Kategoriename..." style="flex:1">
     <input type="color" id="newEvCatCol" value="#3b82f6" style="width:38px;height:34px;padding:2px;cursor:pointer">
     <button type="button" class="pri" onclick="saveNewEvCat()">✓</button>
   </div>
@@ -780,9 +782,10 @@ function toggleEvAllDay(){const ad=evAllDay.checked;evStartT.style.display=ad?"n
 function toggleEvEnd(){evEndRow.style.display=evHasEnd.checked?"block":"none";if(evHasEnd.checked&&!evEndD.value)evEndD.value=evStartD.value;}
 function openCalPop(t){calTarget=t;const dv=t==="start"?evStartD.value:evEndD.value,tv=t==="start"?evStartT.value:evEndT.value;calPickD.value=deToIsoDate(dv)||new Date().toISOString().slice(0,10);calPickT.value=(tv&&tv.length===5)?tv:"12:00";calPickT.style.display=evAllDay.checked?"none":"inline-block";calPop.style.display="block";}
 function confirmCalPop(){const de=isoToDeDate(calPickD.value);if(calTarget==="start"){if(de)evStartD.value=de;if(!evAllDay.checked&&calPickT.value)evStartT.value=calPickT.value;}else{if(de)evEndD.value=de;if(!evAllDay.checked&&calPickT.value)evEndT.value=calPickT.value;}calPop.style.display="none";}
-function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length)?S.event_lists:[{name:"Allgemein",color:"#3b82f6"}];evList.innerHTML=cats.map(c=>'<option value="'+c.name+'" data-col="'+c.color+'"'+(c.name===sel?' selected':'')+'>'+c.name+'</option>').join('');if(evList._cselSync)evList._cselSync();}
-function toggleNewEvCat(){newEvCatBox.style.display=newEvCatBox.style.display==="none"?"flex":"none";if(newEvCatBox.style.display==="flex")newEvCatName.focus();}
-async function saveNewEvCat(){const nm=newEvCatName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:newEvCatCol.value})});newEvCatName.value="";newEvCatBox.style.display="none";await load();fillEvCatSelect(nm);}
+function updEvCatDot(){const c=evCatColor(evList.value);if(typeof evCatDot!=="undefined")evCatDot.style.background=c;evList.style.color=c;evList.style.fontWeight="600";}
+function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length)?S.event_lists:[{name:"Allgemein",color:"#3b82f6"}];evList.innerHTML=cats.map(c=>'<option value="'+c.name+'" data-col="'+c.color+'" style="color:'+c.color+';font-weight:600"'+(c.name===sel?' selected':'')+'>● '+c.name+'</option>').join('');updEvCatDot();if(evList._cselSync)evList._cselSync();}
+function openEvCatEdit(isEdit){if(isEdit){const cur=evList.value;editEvCatOld.value=cur;newEvCatName.value=cur;newEvCatCol.value=evCatColor(cur);newEvCatBox.style.display="flex";}else{editEvCatOld.value="";newEvCatName.value="";newEvCatCol.value="#3b82f6";newEvCatBox.style.display=newEvCatBox.style.display==="none"?"flex":"none";}if(newEvCatBox.style.display==="flex")newEvCatName.focus();}
+async function saveNewEvCat(){const nm=newEvCatName.value.trim();if(!nm)return;const old=editEvCatOld.value;if(old){await fetch("/api/event-lists/"+encodeURIComponent(old),{method:"PUT",body:JSON.stringify({name:nm,color:newEvCatCol.value})});}else{await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:newEvCatCol.value})});}editEvCatOld.value="";newEvCatName.value="";newEvCatBox.style.display="none";await load();fillEvCatSelect(nm);}
 async function delCurEvCat(){const nm=evList.value;if(!nm||nm==="Allgemein")return;await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();fillEvCatSelect("Allgemein");}
 function openEvMod(editId=null){
   if(document.body.className.includes("edit")||(document.getElementById("editBtn")&&document.getElementById("editBtn").classList.contains("act"))||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing))return;
@@ -1224,7 +1227,7 @@ function enhanceAllSelects(){
         if(o.hidden||o.disabled)return;
         const it=document.createElement("div");
         it.className="csel-item"+(idx===sel.selectedIndex?" act":"");
-        if(o.dataset&&o.dataset.col){it.innerHTML='<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:'+o.dataset.col+'"></span>'+o.textContent;}else{it.textContent=o.textContent;}
+        if(o.dataset&&o.dataset.col){it.style.color=o.dataset.col;it.style.fontWeight="600";it.textContent=o.textContent;}else{it.textContent=o.textContent;}
         it.onclick=ev=>{
           ev.stopPropagation();
           sel.selectedIndex=idx;

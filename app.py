@@ -444,6 +444,17 @@ async def save_event_list(req: Request):
         c.commit()
     c.close(); return {"ok": True}
 
+@app.put("/api/event-lists/{old_name}")
+async def update_event_list(old_name: str, req: Request):
+    d = await req.json(); c = db()
+    new_nm = (d.get("name") or old_name).strip() or old_name
+    col = (d.get("color") or "#3b82f6").strip()
+    if new_nm != old_name:
+        c.execute("DELETE FROM event_lists WHERE name=?", (old_name,))
+        c.execute("UPDATE events SET list_name=? WHERE list_name=?", (new_nm, old_name))
+    c.execute("INSERT OR REPLACE INTO event_lists (name, color) VALUES (?, ?)", (new_nm, col))
+    c.commit(); c.close(); return {"ok": True}
+
 @app.delete("/api/event-lists/{name}")
 def del_event_list(name: str):
     c = db()
