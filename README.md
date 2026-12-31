@@ -44,7 +44,7 @@ services:
     container_name: home-dashboard
     restart: unless-stopped
     ports:
-      - "30080:8080"
+      - "3000:8080"
     volumes:
       - /mnt/daten/apps/home-dashboard/data:/data
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -52,7 +52,7 @@ services:
       - TZ=Europe/Berlin
 ```
 
-*(Pfad `/mnt/daten/apps/home-dashboard/data` bei Bedarf an den eigenen Storage-Pool anpassen. Danach ist das Dashboard unter `http://<SERVER-IP>:30080` erreichbar.)*
+*(Pfad `/mnt/daten/apps/home-dashboard/data` bei Bedarf an den eigenen Storage-Pool anpassen. Danach ist das Dashboard unter `http://<SERVER-IP>:3000` erreichbar.)*
 
 ---
 
