@@ -738,7 +738,7 @@ function setEvListFilter(l){activeEvList=l;renderEvents();}
 function evListIcon(l){const x=(l||"").toLowerCase();if(x.includes("dienst"))return "🗓️";if(x.includes("müll")||x.includes("muell"))return "🗑️";if(x.includes("geburt"))return "🎂";if(x.includes("einkauf"))return "🛒";return "🏷️";}
 function evCatColor(l){const found=(S&&S.event_lists||[]).find(x=>x.name===l);return found?found.color:"#3b82f6";}
 function evOwnerBadge(pid){if(!pid||pid===0)return '<span title="Alle Nutzer" style="opacity:.75;font-size:.78rem">🌐</span>';const p=(S&&S.profiles||[]).find(u=>u.id===pid);return p?'<span title="'+p.name+'" style="opacity:.8;font-size:.78rem">'+(p.avatar||'👤')+'</span>':'';}
-function fmtEvRange(e){const s=(e.event_dt||"").replace("T"," "),en=(e.end_dt||"").replace("T"," "),sp=e.all_day?s.slice(0,10)+" "+((S&&S.profile.lang)==="en"?"(All Day)":"(Ganztägig)")+"":s;if(!en)return sp;return sp+" → "+(e.all_day?en.slice(0,10):en);}
+function fmtEvRange(e){const s=(e.event_dt||"").replace("T"," "),en=(e.end_dt||"").replace("T"," "),sp=e.all_day?s.slice(0,10)+" '+((S&&S.profile.lang)==="en"?"(All Day)":"(Ganztägig)")+'":s;if(!en)return sp;return sp+" → "+(e.all_day?en.slice(0,10):en);}
 function getHiddenEvCats(){try{return JSON.parse(localStorage.getItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1))||"[]");}catch(e){return [];}}
 function setHiddenEvCats(arr){localStorage.setItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1),JSON.stringify(arr));renderEvents();}
 function toggleEvCatHidden(name){let h=getHiddenEvCats();h=h.includes(name)?h.filter(x=>x!==name):[...h,name];setHiddenEvCats(h);renderEvVisList();}
@@ -849,7 +849,7 @@ function openEvMod(editId=null){
   }
   if(typeof evScope!=="undefined"&&S&&S.profiles){
     const targetPid=ev?(ev.profile_id||0):S.profile.id;
-    evScope.innerHTML='<option value="0"'+(targetPid===0?' selected':'')+'>"+((S&&S.profile.lang)==="en"?"🌐 All Users (Family)":"🌐 Alle Nutzer (Familie)")+"</option>'+S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===targetPid?' selected':'')+'>'+(p.avatar||'👤')+' '+p.name+'</option>').join('');
+    evScope.innerHTML='<option value="0"'+(targetPid===0?' selected':'')+'>'+((S&&S.profile.lang)==="en"?"🌐 All Users (Family)":"🌐 Alle Nutzer (Familie)")+'</option>'+S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===targetPid?' selected':'')+'>'+(p.avatar||'👤')+' '+p.name+'</option>').join('');
     if(evScope._cselSync)evScope._cselSync();
   }
   if(evRep._cselSync)evRep._cselSync();
