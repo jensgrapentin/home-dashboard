@@ -82,8 +82,6 @@ def init_db():
         if col not in cols: c.execute(f"ALTER TABLE profiles ADD COLUMN {col} TEXT DEFAULT {df}")
     ecols = [r["name"] for r in c.execute("PRAGMA table_info(events)").fetchall()]
     if "repeat" not in ecols: c.execute("ALTER TABLE events ADD COLUMN repeat TEXT DEFAULT 'none'")
-    if c.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] == 0:
-        c.execute("INSERT INTO profiles (id, name) VALUES (1, 'Familie'), (2, 'User')")
     ddg_def = bytes.fromhex("68747470733a2f2f6475636b6475636b676f2e636f6d2f3f713d").decode()
     om_def = bytes.fromhex("68747470733a2f2f6170692e6f70656e2d6d6574656f2e636f6d2f76312f666f7265636173743f").decode() + "latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m"
     defaults = [
@@ -412,6 +410,10 @@ def about_info():
 def get_state(profile_id: int = 1):
     c = db()
     profiles = [dict(r) for r in c.execute("SELECT * FROM profiles").fetchall()]
+    if not profiles:
+        settings = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}
+        c.close()
+        return {"needs_setup": True, "profiles": [], "profile": {"id": 0, "name": "", "theme": "auto", "lang": "de", "tile_size": "md", "avatar": "👤", "bg_image": "", "bg_dim": "0.75", "card_bg": "", "card_txt": "", "hidden_ids": "[]", "order_ids": "[]"}, "items": [], "categories": [], "events": [], "settings": settings, "host_ip": get_host_ip()}
     prof = next((p for p in profiles if p["id"] == profile_id), profiles[0])
     items = [dict(r) for r in c.execute("SELECT * FROM items WHERE profile_id IN (0, ?)", (prof["id"],)).fetchall()]
     cats = [r["name"] for r in c.execute("SELECT name FROM categories ORDER BY sort_order, rowid").fetchall()]
@@ -506,6 +508,13 @@ def del_category(name: str):
         c.close(); return JSONResponse({"error": "Not empty"}, 400)
     c.execute("DELETE FROM categories WHERE name=?", (name,)); c.commit(); c.close(); return {"ok": True}
 
+@app.post("/api/setup/reset")
+def reset_setup():
+    c = db()
+    c.execute("DELETE FROM profiles")
+    c.commit(); c.close()
+    return {"ok": True}
+
 @app.post("/api/profiles")
 async def add_profile(req: Request):
     d = await req.json(); c = db()
@@ -523,7 +532,6 @@ async def update_profile(pid: int, req: Request):
 
 @app.delete("/api/profile/{pid}")
 def del_profile(pid: int):
-    if pid == 1: return JSONResponse({"error": "Default"}, 400)
     c = db(); c.execute("DELETE FROM items WHERE profile_id=?", (pid,)); c.execute("DELETE FROM profiles WHERE id=?", (pid,))
     cleanup_empty_categories(c); c.commit(); c.close(); return {"ok": True}
 

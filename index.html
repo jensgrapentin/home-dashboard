@@ -107,12 +107,42 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 input[type="range"]::-moz-range-track{height:6px;background:var(--brd);border-radius:4px}
 #tHlp,#tHlp .sbox,#helpGuideBox{max-height:none!important;height:auto!important;overflow:visible!important}
 #sysSubOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding-left:24px}
+
+/* Echter Mobiler Modus (automatisch <= 900px oder manuell per body.mobile-mode) */
+@media (max-width: 900px) {
+  body:not(.force-desktop) header { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+  body:not(.force-desktop) header form { order: 3; width: 100% !important; max-width: 100% !important; flex: 1 1 100%; }
+  body:not(.force-desktop) .top-widgets { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+  body:not(.force-desktop) .top-widgets > div { width: 100% !important; max-width: 100% !important; min-width: 0 !important; resize: none !important; box-sizing: border-box !important; }
+  body:not(.force-desktop) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  body:not(.force-desktop) .mod-card { width: 96vw !important; max-width: 96vw !important; max-height: 90vh !important; padding: 14px !important; }
+  body:not(.force-desktop) .tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  body:not(.force-desktop) .tabs button { flex: 0 0 auto; white-space: nowrap; }
+  body:not(.force-desktop) .g2 { grid-template-columns: 1fr !important; }
+  body:not(.force-desktop) button, body:not(.force-desktop) .csel-btn { min-height: 40px; }
+}
+body.force-mobile header { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+body.force-mobile header form { order: 3; width: 100% !important; max-width: 100% !important; flex: 1 1 100%; }
+body.force-mobile .top-widgets { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+body.force-mobile .top-widgets > div { width: 100% !important; max-width: 100% !important; min-width: 0 !important; resize: none !important; box-sizing: border-box !important; }
+body.force-mobile .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+body.force-mobile .mod-card { width: 96vw !important; max-width: 96vw !important; max-height: 90vh !important; padding: 14px !important; }
+body.force-mobile .tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+body.force-mobile .tabs button { flex: 0 0 auto; white-space: nowrap; }
+body.force-mobile .g2 { grid-template-columns: 1fr !important; }
+
+
+#wizMod { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.78); backdrop-filter: blur(6px); z-index: 2500; padding: 16px; align-items: center; justify-content: center; }
+#wizMod.open { display: flex !important; }
+#wizMod .mod-card { background: var(--card); color: var(--txt); border: 1px solid var(--brd); border-radius: 16px; padding: 22px; width: 100%; max-width: 540px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+
 </style></head><body><div id="bgParticles"></div>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
   <form class="sb" onsubmit="doSearch(event)"><input id="q" autocomplete="off" onfocus="showHist()" oninput="render()" autofocus><div class="shist" id="sHistBox"></div><button class="pri" data-i18n="searchBtn"></button></form>
   <div class="top-actions">
     <div class="av-pill" id="avPillBox" onclick="toggleProfMenu(event)"><span id="curAv" class="av-img">👤</span><span id="curProfLbl" style="font-size:.88rem;font-weight:500;padding:0 4px">Standard</span><span style="font-size:.65rem;opacity:.7">▼</span><select id="profSel" hidden onchange="switchProf(this.value)"></select><div class="prof-menu" id="profMenu"></div></div>
+    <select id="viewModeSel" aria-label="Ansicht" onchange="localStorage.setItem('hd_vmode',this.value);applyViewMode(this.value)"><option value="auto">🔄 Auto</option><option value="mobile">📱 Mobil</option><option value="desktop">🖥️ Desktop</option></select>
     <button id="editBtn" onclick="toggleEdit()">✏️</button>
     <button onclick="openSet()">⚙️</button>
   </div>
@@ -281,12 +311,20 @@ input[type="range"]::-moz-range-track{height:6px;background:var(--brd);border-ra
   </div>
   <div class="tpane" id="tUsr"><div class="sbox" style="flex:1"><div class="ulist" id="userList" style="max-height:210px"></div><div class="icogrid" id="avPicker" style="display:none;max-height:110px"></div><div class="row" style="margin-top:auto"><input id="newUserInp" data-ph="phUser" style="flex:1"><button class="pri" onclick="addProf()" data-i18n="addUser"></button></div></div></div>
   <div class="tpane" id="tSys">
+    <div class="sbox">
+      <div class="lbl">🧙 Einrichtungs-Assistent / Setup Wizard</div>
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:.83rem;color:var(--mut)">Profile zurücksetzen und den Erst-Einrichtungs-Assistenten erneut starten.</span>
+        <button type="button" onclick="startSetupReset()">🧙 Assistent starten</button>
+      </div>
+    </div>
+
     <div class="sbox"><div class="lbl" data-i18n="lblDockerBox"></div><div class="row" style="justify-content:space-between"><span style="font-size:.83rem;color:var(--mut)" data-i18n="descDockerBox"></span><button class="pri" type="button" onclick="scanDocker()" data-i18n="scanBtn"></button></div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblBmBox"></div><div class="row" style="justify-content:space-between"><span style="font-size:.83rem;color:var(--mut)" data-i18n="descBmBox"></span><div class="row"><a href="/api/bookmarks/export"><button type="button" data-i18n="bmExp"></button></a><span><button type="button" onclick="bmFile.click()" data-i18n="bmImp"></button><input type="file" id="bmFile" accept=".html,.htm" hidden onchange="doBmImport(this)"></span></div></div></div>
     <div class="sbox"><div class="lbl" data-i18n="lblBackupBox"></div><div class="row" style="justify-content:space-between"><span style="font-size:.83rem;color:var(--mut)" data-i18n="descBackupBox"></span><div class="row"><a href="/api/backup"><button type="button" data-i18n="backup"></button></a><label><button type="button" onclick="impFile.click()" data-i18n="restore"></button><input type="file" id="impFile" hidden onchange="doRestore(this)"></label></div></div></div>
     <div class="sbox"><div class="g2" style="align-items:end"><div><div class="lbl" style="margin-bottom:4px">Server LAN-IP (Reverse-Proxy)</div><input id="sLanIp" style="width:100%" placeholder="z.B. 192.168.178.10"></div><div class="row" style="justify-content:flex-end"><button class="pri" onclick="saveSet()" data-i18n="save"></button></div></div></div>
       <div class="sbox">
-      <div class="lbl" data-i18n="lblHostPower"></div>
+          <div class="lbl" data-i18n="lblHostPower"></div>
       <div class="row" style="justify-content:space-between">
         <span style="font-size:.83rem;color:var(--mut)" data-i18n="descHostPower"></span>
         <div class="row">
@@ -661,7 +699,7 @@ function applyLang(l){renderHelpGuide();const d=I18N[l]||I18N.de;document.queryS
 function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.startsWith(":"))return "http://"+getHost()+u;if(u.startsWith("https://:"))return "https://"+getHost()+u.slice(8);if(!u.startsWith("http://")&&!u.startsWith("https://"))return(/^(127\.|192\.168\.|10\.|172\.|localhost)/.test(u)?"http://":"https://")+u;return u}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 async function load(){
-  S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.host_ip)SERVER_IP=S.host_ip;
+  S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.needs_setup){openWizard();return;}if(S.host_ip)SERVER_IP=S.host_ip;
       profSel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+p.name+'</option>').join("");
   curAv.innerHTML=renderAvHtml(S.profile.avatar);
   const dt=S.settings.dash_title||"Home Dashboard",di=S.settings.dash_icon||"🏠";
@@ -712,7 +750,7 @@ function renderEvents(){
 function openAllEvMod(){renderEvents();allEvMod.classList.add("open")}
 async function snoozeEvent(id,mins){await fetch("/api/events/"+id+"/snooze",{method:"POST",body:JSON.stringify({minutes:mins})});load()}
 async function delAllEvents(){const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de;if(!(await uiConfirm(d.confirmDel)))return;await fetch("/api/events",{method:"DELETE"});closeMod("allEvMod");load()}
-function openEvMod(){const now=new Date(Date.now()+3600000);evDt.value=now.toISOString().slice(0,16);evName.value="";evMod.classList.add("open");setTimeout(()=>evName.focus(),50)}
+function openEvMod(){if(document.body.className.includes("edit")||(document.getElementById("editBtn")&&document.getElementById("editBtn").classList.contains("act"))||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing))return;const now=new Date(Date.now()+3600000);evDt.value=now.toISOString().slice(0,16);evName.value="";evMod.classList.add("open");setTimeout(()=>evName.focus(),50)}
 async function addEvent(){if(!evName.value.trim()||!evDt.value)return;await fetch("/api/events",{method:"POST",body:JSON.stringify({title:evName.value,event_dt:evDt.value,repeat:evRep.value,notify_ntfy:evNtfy.checked})});closeMod("evMod");load()}
 async function delEvent(id){await fetch("/api/events/"+id,{method:"DELETE"});load()}
 async function saveBrand(){await fetch("/api/settings",{method:"POST",body:JSON.stringify({dash_title:sDashTitle.value||"Home Dashboard",dash_icon:sDashIco.value||"🏠",show_clock:chkClock.checked?"1":"0",show_events:chkEvents.checked?"1":"0",show_status:chkStatus.checked?"1":"0",alarm_sound:chkGong.checked?"1":"0"})});load()}
@@ -771,7 +809,22 @@ async function setPref(k,v){S.profile[k]=v;if(k==="theme"){applyTheme(v);applyCa
 async function toggleVis(id){let hid=JSON.parse(S.profile.hidden_ids||"[]");hid=hid.includes(id)?hid.filter(x=>x!==id):[...hid,id];S.profile.hidden_ids=JSON.stringify(hid);await fetch("/api/profile/"+S.profile.id,{method:"POST",body:JSON.stringify({hidden_ids:hid})});render()}
 async function dropItem(e,tid,tc){e.stopPropagation();if(!dragId||dragId===tid)return;const dr=S.items.find(x=>x.id===dragId);if(dr&&dr.category!==tc)await fetch("/api/items/"+dragId+"/move",{method:"POST",body:JSON.stringify({category:tc})});let ord=S.items.map(i=>i.id);const cur=JSON.parse(S.profile.order_ids||"[]");if(cur.length)ord=[...new Set([...cur,...ord])];ord=ord.filter(x=>x!==dragId);ord.splice(ord.indexOf(tid),0,dragId);await fetch("/api/profile/"+S.profile.id,{method:"POST",body:JSON.stringify({order_ids:ord})});load()}
 async function dropToCat(e,tc){e.preventDefault();if(!dragId)return;const dr=S.items.find(x=>x.id===dragId);if(dr&&dr.category!==tc){await fetch("/api/items/"+dragId+"/move",{method:"POST",body:JSON.stringify({category:tc})});load()}}
-function toggleEdit(){editMode=!editMode;document.body.classList.toggle("edit",editMode);editBtn.classList.toggle("act",editMode);brandEditBtn.style.display=editMode?"inline-block":"none";render()}
+function toggleEdit(){
+  editMode=!editMode;
+  document.body.classList.toggle("edit",editMode);
+  editBtn.classList.toggle("act",editMode);
+  brandEditBtn.style.display=editMode?"inline-block":"none";
+  document.querySelectorAll(".top-widgets > div").forEach(el=>{
+    if(editMode){
+      if(el.getAttribute("onclick")&&!el.dataset.oc)el.dataset.oc=el.getAttribute("onclick");
+      el.removeAttribute("onclick");
+      el.onclick=null;
+    }else if(el.dataset.oc){
+      el.setAttribute("onclick",el.dataset.oc);
+    }
+  });
+  render();
+}
 function switchProf(id){localStorage.setItem("hd_pid",id);load()}
 async function addProf(){const n=newUserInp.value.trim();if(!n)return;newUserInp.value="";const r=await(await fetch("/api/profiles",{method:"POST",body:JSON.stringify({name:n})})).json();switchProf(r.id)}
 async function renProf(id,old){const d=I18N[S.profile.lang]||I18N.de;const n=await uiPrompt(d.renamePrompt,old);if(!n||!n.trim())return;await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({name:n.trim()})});load()}
@@ -832,8 +885,8 @@ function openSet(){if(typeof updAutoThemeBox==='function')updAutoThemeBox();setT
   fetch("/api/about").then(r=>r.json()).then(a=>{if(typeof aboutVer!=="undefined")aboutVer.textContent=a.version;if(typeof aboutDate!=="undefined")aboutDate.textContent=a.build_date;}).catch(()=>{});
   const isEn=(S&&S.profile.lang)==="en";
   renderHelpGuide();if(false)helpGuideBox.innerHTML=isEn?
-    "<b>✏️ Edit Mode:</b> Click the pencil icon at the top right to add apps/bookmarks, edit tiles, reorder via drag &amp; drop, or change the dashboard title &amp; logo.<br><b>🐳 Docker Auto-Discovery:</b> Under <i>Apps &amp; Backup</i> you can scan running Docker containers, import them selectively, or reset all apps.<br><b>🔖 Bookmarks:</b> Import standard <code>bookmarks.html</code> files from any browser or bookmark manager with automatic categorization, or export your dashboard links.<br><b>🎨 Design &amp; Profiles:</b> Every family member has their own profile with independent theme, wallpaper, and custom colors.<br><b>📅 Events &amp; Push:</b> Click the clock or <i>+ Event / Alarm</i> for reminders with optional chime and <code>ntfy.sh</code> push notifications.":
-    "<b>✏️ Bearbeiten-Modus:</b> Klicke oben rechts auf den Stift, um Apps/Lesezeichen hinzuzufügen, Kacheln anzupassen, per Drag &amp; Drop zu sortieren oder Titel &amp; Logo zu ändern.<br><b>🐳 Docker-Erkennung:</b> Unter <i>Apps &amp; Backup</i> kannst du laufende Docker-Container scannen, gezielt importieren oder komplett neu einrichten.<br><b>🔖 Lesezeichen:</b> Importiere <code>bookmarks.html</code>-Dateien aus Browsern oder Lesezeichen-Managern inklusive automatischer Kategorisierung oder exportiere deine Links.<br><b>🎨 Design &amp; Profile:</b> Jedes Familienmitglied hat ein eigenes Profil mit individuellem Theme, Hintergrundbild und eigenen Farben.<br><b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
+    "<b>📱 Mobile Mode &amp; View Switcher:</b> Automatically adapts to smartphones and tablets, or switch manually between <i>Auto</i>, <i>Mobile</i>, and <i>Desktop</i> in the top bar.<br><b>🧙 Setup Wizard:</b> Launches automatically on fresh installations or after resetting user profiles to configure profile, theme, weather, and services.<br><b>✏️ Edit Mode:</b> Click the pencil icon at the top right to add apps/bookmarks, edit tiles, resize/move widgets without accidental clicks, or change the dashboard title &amp; logo.<br><b>🐳 Docker Auto-Discovery:</b> Under <i>System &amp; Backup</i> you can scan running Docker containers &amp; TrueNAS SCALE, start the setup wizard, or safely reboot/shut down the host server, import them selectively, or reset all apps.<br><b>🔖 Bookmarks:</b> Import standard <code>bookmarks.html</code> files from any browser or bookmark manager with automatic categorization, or export your dashboard links.<br><b>🎨 Design &amp; Profiles:</b> Every family member has their own profile with independent theme, wallpaper, and custom colors.<br><b>📅 Events &amp; Push:</b> Click the clock or <i>+ Event / Alarm</i> for reminders with optional chime and <code>ntfy.sh</code> push notifications.":
+    "<b>📱 Mobiler Modus &amp; Ansichts-Umschalter:</b> Passt sich automatisch an Handy und Tablet an – oder wechsle oben manuell zwischen <i>Auto</i>, <i>Mobil</i> und <i>Desktop</i>.<br><b>🧙 Einrichtungs-Assistent:</b> Startet automatisch bei einer frischen Installation oder nach dem Zurücksetzen der Benutzer, um Profil, Theme, Wetter und Dienste einzurichten.<br><b>✏️ Bearbeiten-Modus:</b> Klicke oben rechts auf den Stift, um Apps/Lesezeichen hinzuzufügen, Kacheln anzupassen, Widgets ohne versehentliches Öffnen zu verschieben/skalieren oder Titel &amp; Logo zu ändern.<br><b>🐳 Docker-Erkennung:</b> Unter <i>System &amp; Backup</i> kannst du laufende Docker-Container &amp; TrueNAS SCALE scannen, den Einrichtungs-Assistenten starten oder den Host-Server sicher neu starten/herunterfahren, gezielt importieren oder komplett neu einrichten.<br><b>🔖 Lesezeichen:</b> Importiere <code>bookmarks.html</code>-Dateien aus Browsern oder Lesezeichen-Managern inklusive automatischer Kategorisierung oder exportiere deine Links.<br><b>🎨 Design &amp; Profile:</b> Jedes Familienmitglied hat ein eigenes Profil mit individuellem Theme, Hintergrundbild und eigenen Farben.<br><b>📅 Termine &amp; Push:</b> Klicke auf die Uhr oder <i>+ Termin / Alarm</i> für Erinnerungen mit optionalem Gong und <code>ntfy.sh</code>-Push aufs Handy.";
   setMod.classList.add("open");
 }
 async function saveSet(){if(typeof scKeySearch!=="undefined")localStorage.setItem("hd_shortcuts",JSON.stringify({search:scKeySearch.value.trim(),edit:scKeyEdit.value.trim(),event:scKeyEvent.value.trim()}));const body={weather_url:sWeather.value,search_url:sSearch.value,ntfy_url:sNtfy.value,lan_ip:sLanIp.value.trim(),location_name:sLocName.value,lat:sLat.value,lon:sLon.value};if(typeof chkClock!=="undefined"){body.show_clock=chkClock.checked?"1":"0";body.show_events=chkEvents.checked?"1":"0";body.show_status=chkStatus.checked?"1":"0";body.alarm_sound=chkGong.checked?"1":"0";body.show_search=chkSearch.checked?"1":"0";body.show_weather=chkWeather.checked?"1":"0";if(typeof chkSys!=="undefined")body.show_sys=chkSys.checked?"1":"0";if(typeof chkSysCpu!=="undefined"){body.show_sys_cpu=chkSysCpu.checked?"1":"0";body.show_sys_ram=chkSysRam.checked?"1":"0";body.show_sys_disk=chkSysDisk.checked?"1":"0";body.show_sys_up=chkSysUp.checked?"1":"0";body.show_sys_dk=chkSysDk.checked?"1":"0";body.show_sys_tmp=chkSysTmp.checked?"1":"0";}}await fetch("/api/settings",{method:"POST",body:JSON.stringify(body)});closeMod("setMod");load();ldW();}
@@ -1148,4 +1201,221 @@ async function hostPower(act){
   else alert(isEn?"Error executing host command.":"Fehler beim Ausführen des Server-Befehls.");
 }
 
-</script></body></html>
+
+(function(){
+  let dragBlockUntil=0;
+  ["pointermove","mousemove","touchmove"].forEach(ev=>document.addEventListener(ev,e=>{if(e.buttons>0||e.touches)dragBlockUntil=Date.now()+350;},true));
+  document.addEventListener("click",e=>{
+    const inWidget=e.target&&e.target.closest&&e.target.closest(".top-widgets,.clk-box,#wBox,#sysBox,.ev-bar");
+    if(!inWidget)return;
+    const isEditing=document.body.classList.contains("editing")||(typeof EDIT!=="undefined"&&EDIT);
+    if(isEditing||Date.now()<dragBlockUntil){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  },true);
+})();
+
+
+(function(){
+  let resBlock=0;
+  if(window.ResizeObserver){
+    const ro=new ResizeObserver(()=>{resBlock=Date.now()+500;});
+    ["clkBox","wBox","sysBox"].forEach(id=>{const el=document.getElementById(id);if(el)ro.observe(el);});
+  }
+  document.addEventListener("click",e=>{
+    if(Date.now()<resBlock && e.target.closest(".top-widgets,.clk-box,#wBox,#sysBox")){
+      e.stopImmediatePropagation();e.preventDefault();
+    }
+  },true);
+})();
+
+
+(function(){
+  const origToggle=window.toggleEdit;
+  if(typeof origToggle==="function"){
+    window.toggleEdit=function(){
+      origToggle.apply(this,arguments);
+      const isEd=document.body.className.includes("edit")||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing);
+      ["clkBox","wBox"].forEach(id=>{
+        const el=document.getElementById(id);
+        if(!el)return;
+        if(isEd){
+          if(el.getAttribute("onclick")&&!el.dataset.origClick){el.dataset.origClick=el.getAttribute("onclick");}
+          el.removeAttribute("onclick");
+          el.onclick=null;
+        }else if(el.dataset.origClick){
+          el.setAttribute("onclick",el.dataset.origClick);
+        }
+      });
+    };
+  }
+  // Zusätzlich: Klicks genau in die untere rechte 24x24px Resize-Ecke immer abfangen
+  document.addEventListener("click",e=>{
+    const box=e.target&&e.target.closest&&e.target.closest("#clkBox,#wBox,#sysBox");
+    if(!box)return;
+    const r=box.getBoundingClientRect();
+    if(e.clientX>=r.right-24 && e.clientY>=r.bottom-24){
+      e.stopImmediatePropagation();e.preventDefault();
+    }
+  },true);
+})();
+
+
+function applyViewMode(m){
+  document.body.classList.remove("force-mobile","force-desktop");
+  if(m==="mobile")document.body.classList.add("force-mobile");
+  if(m==="desktop")document.body.classList.add("force-desktop");
+  const s=document.getElementById("viewModeSel");
+  if(s){s.value=m;if(s._cselSync)s._cselSync();}
+}
+function cycleViewMode(){
+  const cur=localStorage.getItem("hd_vmode")||"auto";
+  const nxt=cur==="auto"?"mobile":(cur==="mobile"?"desktop":"auto");
+  localStorage.setItem("hd_vmode",nxt);
+  applyViewMode(nxt);
+}
+applyViewMode(localStorage.getItem("hd_vmode")||"auto");
+
+
+function openWizard(){
+  wizNext(1);
+  if(S&&S.settings&&S.settings.dash_title)wizDashTitle.value=S.settings.dash_title;
+  if(S&&S.settings&&S.settings.location_name)wizCity.value=S.settings.location_name;
+  wizMod.classList.add("open");
+}
+function updWizLang(l){
+  const en=l==="en";
+  wizTitle.textContent=en?"🧙 Welcome to Home Dashboard":"🧙 Willkommen im Home Dashboard";
+  wizSub1.textContent=en?"Create your first user profile and set your dashboard title.":"Lege dein erstes Benutzerprofil und den Namen deines Dashboards fest.";
+  wizSub2.textContent=en?"Choose your preferred color theme and tile size.":"Wähle dein bevorzugtes Farb-Theme und die Kachelgröße.";
+  wizSub3.textContent=en?"Optional: Set weather location and auto-discover Docker / TrueNAS apps.":"Optional: Wetter-Ort festlegen und laufende Docker- / TrueNAS-Dienste automatisch erkennen.";
+  wizBtnNext1.textContent=en?"Next ➔":"Weiter ➔";
+  wizBtnNext2.textContent=en?"Next ➔":"Weiter ➔";
+  wizBtnBack2.textContent=en?"⬅ Back":"⬅ Zurück";
+  wizBtnBack3.textContent=en?"⬅ Back":"⬅ Zurück";
+  wizBtnFinish.textContent=en?"✅ Finish Setup":"✅ Einrichtung abschließen";
+}
+function wizNext(step){
+  if(step===2 && !wizProfName.value.trim()){
+    wizProfName.focus();
+    wizProfName.style.borderColor="#ef4444";
+    return;
+  }
+  wizProfName.style.borderColor="";
+  wizStep1.style.display=step===1?"block":"none";
+  wizStep2.style.display=step===2?"block":"none";
+  wizStep3.style.display=step===3?"block":"none";
+  const en=wizLang.value==="en";
+  wizStepLbl.textContent=(en?"Step ":"Schritt ")+step+" / 3";
+}
+async function finishWizard(){
+  const name=wizProfName.value.trim()||"Admin";
+  const lang=wizLang.value||"de";
+  const theme=wizTheme.value||"auto";
+  const tile_size=wizSize.value||"md";
+  const avatar=wizAvatar.value||"👤";
+  const r=await(await fetch("/api/profiles",{method:"POST",body:JSON.stringify({name})})).json();
+  const newId=r.id;
+  await fetch("/api/profile/"+newId,{method:"POST",body:JSON.stringify({lang,theme,tile_size,avatar})});
+  const setBody={dash_title:wizDashTitle.value.trim()||"Home Dashboard"};
+  const city=wizCity.value.trim();
+  if(city){
+    setBody.location_name=city;
+    try{
+      const g=await(await fetch("https://open-meteo.com"+encodeURIComponent(city))).json();
+      if(g.results&&g.results[0]){setBody.lat=String(g.results[0].latitude);setBody.lon=String(g.results[0].longitude);setBody.location_name=g.results[0].name;}
+    }catch(e){}
+  }
+  await fetch("/api/settings",{method:"POST",body:JSON.stringify(setBody)});
+  if(wizAutoScan.checked){
+    try{await fetch("/api/docker/auto-setup",{method:"POST",body:JSON.stringify({reset:false})});}catch(e){}
+  }
+  localStorage.setItem("hd_pid",newId);
+  wizMod.classList.remove("open");
+  load();
+}
+async function startSetupReset(){
+  const en=(S&&S.profile&&S.profile.lang)==="en";
+  const ok=typeof uiConfirm==="function"?await uiConfirm(en?"Delete all user profiles and start the setup wizard?":"Alle Benutzerprofile löschen und den Einrichtungs-Assistenten jetzt starten?"):confirm("Alle Benutzerprofile löschen und den Einrichtungs-Assistenten starten?");
+  if(!ok)return;
+  await fetch("/api/setup/reset",{method:"POST"});
+  localStorage.removeItem("hd_pid");
+  closeMod("setMod");
+  load();
+}
+
+</script>
+<div class="mod" id="wizMod" style="z-index:2500">
+  <div class="mod-card" style="max-width:540px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0" id="wizTitle">🧙 Willkommen im Home Dashboard</h3>
+      <span id="wizStepLbl" style="font-size:.82rem;color:var(--mut);font-weight:600">Schritt 1 / 3</span>
+    </div>
+    <div id="wizStep1">
+      <p style="font-size:.88rem;color:var(--mut);margin-top:0" id="wizSub1">Lege dein erstes Benutzerprofil und den Namen deines Dashboards fest.</p>
+      <div class="g2" style="margin-bottom:10px">
+        <div><label class="lbl" id="wizLblLang">Sprache / Language</label>
+          <select id="wizLang" onchange="updWizLang(this.value)"><option value="de">🇩🇪 Deutsch</option><option value="en">🇬🇧 English</option></select>
+        </div>
+        <div><label class="lbl" id="wizLblDash">Dashboard-Titel</label>
+          <input id="wizDashTitle" value="Home Dashboard">
+        </div>
+      </div>
+      <div class="g2" style="margin-bottom:12px">
+        <div><label class="lbl" id="wizLblName">Dein Profilname *</label>
+          <input id="wizProfName" placeholder="z. B. Jens oder Familie">
+        </div>
+        <div><label class="lbl" id="wizLblAv">Avatar-Icon</label>
+          <select id="wizAvatar"><option value="👤">👤 Standard</option><option value="👨">👨 Mann</option><option value="👩">👩 Frau</option><option value="🏠">🏠 Familie</option><option value="🛠️">🛠️ Admin</option><option value="🚀">🚀 Tech</option></select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end">
+        <button type="button" class="pri" onclick="wizNext(2)" id="wizBtnNext1">Weiter ➔</button>
+      </div>
+    </div>
+
+    <div id="wizStep2" style="display:none">
+      <p style="font-size:.88rem;color:var(--mut);margin-top:0" id="wizSub2">Wähle dein bevorzugtes Farb-Theme und die Kachelgröße.</p>
+      <div class="g2" style="margin-bottom:12px">
+        <div><label class="lbl" id="wizLblTheme">Farb-Theme</label>
+          <select id="wizTheme">
+            <option value="auto">🌓 Auto (Tag/Nacht)</option>
+            <option value="light">☀️ Tageslicht (Hell)</option>
+            <option value="dark">🌙 Mitternacht (Dunkel)</option>
+            <option value="ocean">🌊 Tiefsee-Ozean</option>
+            <option value="forest">🌲 Nordischer Wald</option>
+            <option value="sunset">🌅 Abendrot</option>
+            <option value="nord">❄️ Nord Eisblau</option>
+            <option value="dracula">🧛 Dracula Violett</option>
+          </select>
+        </div>
+        <div><label class="lbl" id="wizLblSize">Kachelgröße</label>
+          <select id="wizSize"><option value="sm">Klein</option><option value="md" selected>Mittel</option><option value="lg">Groß</option></select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <button type="button" onclick="wizNext(1)" id="wizBtnBack2">⬅ Zurück</button>
+        <button type="button" class="pri" onclick="wizNext(3)" id="wizBtnNext2">Weiter ➔</button>
+      </div>
+    </div>
+
+    <div id="wizStep3" style="display:none">
+      <p style="font-size:.88rem;color:var(--mut);margin-top:0" id="wizSub3">Optional: Wetter-Ort festlegen und laufende Docker- / TrueNAS-Dienste automatisch erkennen.</p>
+      <div style="margin-bottom:10px">
+        <label class="lbl" id="wizLblCity">Wetter-Standort (Ort)</label>
+        <input id="wizCity" value="Berlin" placeholder="z. B. Berlin, München, Hamburg">
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:.88rem;margin-bottom:14px;cursor:pointer">
+        <input type="checkbox" id="wizAutoScan" checked>
+        <span id="wizLblScan">🐳 Docker-Container & TrueNAS SCALE jetzt automatisch erkennen</span>
+      </label>
+      <div style="display:flex;justify-content:space-between">
+        <button type="button" onclick="wizNext(2)" id="wizBtnBack3">⬅ Zurück</button>
+        <button type="button" class="pri" onclick="finishWizard()" id="wizBtnFinish">✅ Einrichtung abschließen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body></html>

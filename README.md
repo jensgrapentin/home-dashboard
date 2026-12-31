@@ -8,6 +8,9 @@ Lightweight, self-hosted family & server dashboard for **Docker** and **TrueNAS 
 
 ## ✨ Features / Funktionen
 
+* **📱 Mobiler Modus & Einrichtungs-Assistent / Mobile Mode & Setup Wizard:**
+  * Automatische Smartphone- & Tablet-Optimierung plus manueller Umschalter (**Auto / Mobil / Desktop**) in der Kopfzeile sowie geführter **3-Schritte-Einrichtungs-Assistent** beim Erststart oder Zurücksetzen.
+  * Automatic smartphone & tablet optimization plus manual view switcher (**Auto / Mobile / Desktop**) in the header, and a guided **3-step Setup Wizard** on first launch or reset.
 * **🎨 28 Themes, Auto-Tag/Nacht & einheitliche UI / 28 Themes, Auto Day/Night & Unified UI:**
   * 14 helle & 14 dunkle Farb-Themes, frei wählbare Tag- und Nacht-Themes für den **Auto (System)**-Modus, durchgehend theme-gestylte Auswahlmenüs & Regler sowie 1-Klick-Reset auf Standard-Design.
   * 14 light & 14 dark color themes, customizable Day & Night themes for **Auto (System)** mode, fully theme-styled custom dropdowns & sliders, plus a 1-click reset to default design.
