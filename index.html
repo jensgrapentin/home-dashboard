@@ -213,7 +213,7 @@ body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !import
       <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
     </div>
   </div>
-</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button id="allEvBtn" onclick="openAllEvMod()"></button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
+</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Termin-Kategorien ein-/ausblenden">👁️</button><button id="allEvBtn" onclick="openAllEvMod()"></button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 <div id="sections"></div>
 <div class="modal" id="itemMod"><div class="mbox">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="itemTitle"></h3><button onclick="closeMod('itemMod')">✕</button></div>
@@ -389,6 +389,12 @@ body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !import
     <label class="row" style="gap:6px;font-size:.85rem"><input type="checkbox" id="bmSelAll" checked onchange="document.querySelectorAll('.bm-chk').forEach(c=>c.checked=this.checked)"> <span data-i18n="bmAllChk"></span></label>
     <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
   </div>
+</div></div>
+<div class="modal" id="evVisMod"><div class="mbox" style="width:380px;min-height:auto">
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 style="margin:0">👁️ Termin-Kategorien</h3><button type="button" onclick="closeMod('evVisMod')">✕</button></div>
+  <p style="font-size:.84rem;color:var(--mut);margin:4px 0 8px">Wähle aus, welche Termin-Kategorien auf deiner Startseite angezeigt werden:</p>
+  <div id="evVisList" style="display:grid;gap:6px"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="pri" onclick="closeMod('evVisMod')">OK</button></div>
 </div></div>
 <div class="modal" id="evMod"><div class="mbox" style="width:520px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button type="button" onclick="closeMod('evMod')">✕</button></div>
@@ -733,17 +739,36 @@ function evListIcon(l){const x=(l||"").toLowerCase();if(x.includes("dienst"))ret
 function evCatColor(l){const found=(S&&S.event_lists||[]).find(x=>x.name===l);return found?found.color:"#3b82f6";}
 function evOwnerBadge(pid){if(!pid||pid===0)return '<span title="Alle Nutzer" style="opacity:.75;font-size:.78rem">🌐</span>';const p=(S&&S.profiles||[]).find(u=>u.id===pid);return p?'<span title="'+p.name+'" style="opacity:.8;font-size:.78rem">'+(p.avatar||'👤')+'</span>':'';}
 function fmtEvRange(e){const s=(e.event_dt||"").replace("T"," "),en=(e.end_dt||"").replace("T"," "),sp=e.all_day?s.slice(0,10)+" (Ganztägig)":s;if(!en)return sp;return sp+" → "+(e.all_day?en.slice(0,10):en);}
+function getHiddenEvCats(){try{return JSON.parse(localStorage.getItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1))||"[]");}catch(e){return [];}}
+function setHiddenEvCats(arr){localStorage.setItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1),JSON.stringify(arr));renderEvents();}
+function toggleEvCatHidden(name){let h=getHiddenEvCats();h=h.includes(name)?h.filter(x=>x!==name):[...h,name];setHiddenEvCats(h);renderEvVisList();}
+function renderEvVisList(){
+  const savedCats=(S&&S.event_lists||[]).map(x=>x.name);
+  const allEvs=(S&&S.events)||[];
+  const cats=[...new Set([...savedCats,...allEvs.map(e=>e.list_name||"Allgemein")])];
+  const hid=getHiddenEvCats();
+  evVisList.innerHTML=cats.map(l=>{
+    const c=evCatColor(l),vis=!hid.includes(l);
+    return '<label style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--brd);border-left:4px solid '+c+';border-radius:8px;cursor:pointer">' +
+      '<span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:'+c+'">'+evListIcon(l)+' '+l+'</span>' +
+      '<input type="checkbox" '+(vis?'checked':'')+' onchange="toggleEvCatHidden(\''+l.replace(/'/g,"\\'")+'\')">' +
+    '</label>';
+  }).join("");
+}
+function toggleEvVisPop(){renderEvVisList();evVisMod.classList.add("open");}
 function renderEvents(){
   const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de,allEvs=(S&&S.events)||[];
   evBar.style.display=(S&&S.settings.show_events==="0")?"none":"flex";
   clkBox.style.display=(S&&S.settings.show_clock==="0")?"none":"flex";const hf=document.querySelector("header form");if(hf){if(S&&S.settings.show_search==="0")hf.style.setProperty("display","none","important");else hf.style.removeProperty("display");}
   const savedCats=(S&&S.event_lists||[]).map(x=>x.name);
-  const lists=[...new Set([...savedCats,...allEvs.map(e=>e.list_name||"Allgemein")])];
+  const hidCats=getHiddenEvCats();
+  const visEvs=allEvs.filter(e=>!hidCats.includes(e.list_name||"Allgemein"));
+  const lists=[...new Set([...savedCats,...allEvs.map(e=>e.list_name||"Allgemein")])].filter(l=>!hidCats.includes(l));
   if(activeEvList!=="ALL"&&!lists.includes(activeEvList))activeEvList="ALL";
-  const evs=activeEvList==="ALL"?allEvs:allEvs.filter(e=>(e.list_name||"Allgemein")===activeEvList);
+  const evs=activeEvList==="ALL"?visEvs:visEvs.filter(e=>(e.list_name||"Allgemein")===activeEvList);
   allEvBtn.style.display=allEvs.length?"inline-block":"none";
   allEvBtn.textContent=d.allEvLabel+" ("+allEvs.length+")";
-  const listBar=lists.length?'<div style="display:flex;flex-wrap:wrap;gap:5px;width:100%;margin-bottom:4px"><button type="button" style="padding:3px 9px;font-size:.78rem;'+(activeEvList==="ALL"?'background:var(--acc);color:#fff;border-color:var(--acc)':'')+'" onclick="setEvListFilter(\'ALL\')">Alle ('+allEvs.length+')</button>'+lists.map(l=>{const c=evCatColor(l),act=activeEvList===l;return '<button type="button" style="padding:3px 9px;font-size:.78rem;border-left:4px solid '+c+';'+(act?'background:'+c+';color:#fff;border-color:'+c:'')+'" onclick="setEvListFilter(\''+l.replace(/'/g,"\\'")+'\')">'+evListIcon(l)+' '+l+'</button>';}).join("")+'</div>':'';
+  const listBar=lists.length?'<div style="display:flex;flex-wrap:wrap;gap:5px;width:100%;margin-bottom:4px"><button type="button" style="padding:3px 9px;font-size:.78rem;'+(activeEvList==="ALL"?'background:var(--acc);color:#fff;border-color:var(--acc)':'')+'" onclick="setEvListFilter(\'ALL\')">Alle ('+visEvs.length+')</button>'+lists.map(l=>{const c=evCatColor(l),act=activeEvList===l;return '<button type="button" style="padding:3px 9px;font-size:.78rem;border-left:4px solid '+c+';'+(act?'background:'+c+';color:#fff;border-color:'+c:'')+'" onclick="setEvListFilter(\''+l.replace(/'/g,"\\'")+'\')">'+evListIcon(l)+' '+l+'</button>';}).join("")+'</div>':'';
   const topEvs=evs.slice(0,3);
   evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{const c=evCatColor(e.list_name||'Allgemein');return '<div class="ev-chip" style="border-left:4px solid '+c+'"><span>'+(e.notified?'🔔':'⏰')+' '+evOwnerBadge(e.profile_id)+' <span style="font-size:.76rem;font-weight:600;color:'+c+'">['+(e.list_name||'Allgemein')+']</span> <b>'+e.title+'</b> ('+fmtEvRange(e)+')</span><span style="cursor:pointer;color:var(--acc)" title="Bearbeiten" onclick="openEvMod('+e.id+')">✏️</span><span style="cursor:pointer;color:var(--acc)" title="Wiedervorlage +1h" onclick="snoozeEvent('+e.id+',60)">💤</span><span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span></div>';}).join("")+(evs.length>3?'<span style="color:var(--mut);font-size:.82rem;cursor:pointer" onclick="openAllEvMod()">+'+(evs.length-3)+' ...</span>':''):'<span style="color:var(--mut);font-size:.85rem">📅 '+d.noEvents+'</span>');
   if(typeof allEvList!=="undefined"){
