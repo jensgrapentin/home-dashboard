@@ -1559,6 +1559,64 @@ async function startSetupReset(){
   load();
 }
 
+
+(function(){
+  const addMaxBtns = () => {
+    document.querySelectorAll('.modal .mbox').forEach(box => {
+      const hdr = box.querySelector('.drag-hdr') || box.firstElementChild;
+      if (!hdr || hdr.querySelector('.max-mod-btn')) return;
+      const closeBtn = Array.from(hdr.querySelectorAll('button')).find(b => (b.textContent || '').trim() === '✕');
+      if (!closeBtn) return;
+      const mb = document.createElement('button');
+      mb.type = 'button';
+      mb.className = 'max-mod-btn';
+      mb.title = 'Maximieren / Wiederherstellen';
+      mb.textContent = '🗖';
+      mb.style.cssText = 'padding:4px 8px;margin-right:4px';
+      mb.onclick = (e) => {
+        e.stopPropagation();
+        if (box.dataset.isMax === '1') {
+          box.style.width = box.dataset.prevW || '';
+          box.style.height = box.dataset.prevH || '';
+          box.style.maxWidth = box.dataset.prevMW || '';
+          box.style.maxHeight = box.dataset.prevMH || '';
+          box.style.left = box.dataset.prevL || '';
+          box.style.top = box.dataset.prevT || '';
+          box.dataset.isMax = '0';
+          mb.textContent = '🗖';
+        } else {
+          box.dataset.prevW = box.style.width;
+          box.dataset.prevH = box.style.height;
+          box.dataset.prevMW = box.style.maxWidth;
+          box.dataset.prevMH = box.style.maxHeight;
+          box.dataset.prevL = box.style.left;
+          box.dataset.prevT = box.style.top;
+          box.style.width = '96vw';
+          box.style.height = '92vh';
+          box.style.maxWidth = '96vw';
+          box.style.maxHeight = '92vh';
+          box.style.left = '';
+          box.style.top = '';
+          box.dataset.isMax = '1';
+          mb.textContent = '🗗';
+        }
+      };
+      if (closeBtn.parentElement === hdr) {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;align-items:center;gap:4px';
+        hdr.insertBefore(wrap, closeBtn);
+        wrap.appendChild(mb);
+        wrap.appendChild(closeBtn);
+      } else {
+        closeBtn.parentElement.insertBefore(mb, closeBtn);
+      }
+    });
+  };
+  const mo = new MutationObserver(addMaxBtns);
+  mo.observe(document.body, { childList: true, subtree: true });
+  addMaxBtns();
+})();
+
 </script>
 <div class="mod" id="wizMod" style="z-index:2500">
   <div class="mod-card" style="max-width:540px">
