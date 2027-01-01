@@ -161,6 +161,38 @@ header .av-pill, header .csel-btn, header > div > button {
 }
 body.force-mobile .modal .mbox { width: 96vw !important; max-width: 96vw !important; max-height: 90vh !important; padding: 14px !important; }
 
+
+@media (max-width: 900px) {
+  body:not(.force-desktop) #setMod .tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+  }
+  body:not(.force-desktop) #setMod .tabs button {
+    width: 100% !important;
+    padding: 7px 6px !important;
+    font-size: .78rem !important;
+    white-space: normal !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+  }
+}
+body.force-mobile #setMod .tabs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  overflow: visible !important;
+}
+body.force-mobile #setMod .tabs button {
+  width: 100% !important;
+  padding: 7px 6px !important;
+  font-size: .78rem !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 1.2 !important;
+}
+
 </style></head><body><div id="bgParticles"></div>
 <header>
   <h1 style="font-size:1.35rem;display:flex;align-items:center;gap:8px"><span id="dashIco" class="ico" style="width:28px;height:28px">🏠</span><span id="dashTitle">Home Dashboard</span><button id="brandEditBtn" style="display:none;padding:3px 7px;font-size:.8rem" onclick="openBrandMod()" title="Name & Symbol">✏️</button></h1>
