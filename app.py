@@ -87,7 +87,12 @@ def init_db():
     if "end_dt" not in ecols: c.execute("ALTER TABLE events ADD COLUMN end_dt TEXT DEFAULT ''")
     if "all_day" not in ecols: c.execute("ALTER TABLE events ADD COLUMN all_day INTEGER DEFAULT 0")
     if "color" not in ecols: c.execute("ALTER TABLE events ADD COLUMN color TEXT DEFAULT ''")
-    c.execute("CREATE TABLE IF NOT EXISTS event_presets (id INTEGER PRIMARY KEY AUTOINCREMENT, list_name TEXT DEFAULT 'Allgemein', title TEXT NOT NULL, color TEXT DEFAULT '#3b82f6', all_day INTEGER DEFAULT 1, repeat TEXT DEFAULT 'none')")
+    if "short_code" not in ecols: c.execute("ALTER TABLE events ADD COLUMN short_code TEXT DEFAULT ''")
+    c.execute("CREATE TABLE IF NOT EXISTS event_presets (id INTEGER PRIMARY KEY AUTOINCREMENT, list_name TEXT DEFAULT 'Allgemein', title TEXT NOT NULL, short_code TEXT DEFAULT '', color TEXT DEFAULT '#3b82f6', all_day INTEGER DEFAULT 1, repeat TEXT DEFAULT 'none')")
+    pcols = [r["name"] for r in c.execute("PRAGMA table_info(event_presets)").fetchall()]
+    if "short_code" not in pcols: c.execute("ALTER TABLE event_presets ADD COLUMN short_code TEXT DEFAULT ''")
+    for t_nm, sc in [("Dienst 24","24"),("Freischicht","F"),("Urlaub","U"),("Krank","K"),("Lehrgang","L"),("Restmüll","RM"),("Gelber Sack","GS"),("Papiertonne","PP"),("Biotonne","BIO")]:
+        c.execute("UPDATE event_presets SET short_code=? WHERE title=? AND (short_code IS NULL OR short_code='')", (sc, t_nm))
     if c.execute("SELECT COUNT(*) FROM event_presets").fetchone()[0] == 0:
         c.executemany("INSERT INTO event_presets (list_name, title, color, all_day, repeat) VALUES (?, ?, ?, ?, ?)", [
             ("Dienstplan", "Dienst 24", "#8b5cf6", 1, "none"),
@@ -449,11 +454,33 @@ def get_state(profile_id: int = 1):
     c.close()
     return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "event_lists": event_lists, "event_presets": event_presets, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
 
+@app.get("/api/calendar/export")
+def export_calendar():
+    c = db()
+    data = {
+        "event_lists": [dict(r) for r in c.execute("SELECT * FROM event_lists").fetchall()],
+        "event_presets": [dict(r) for r in c.execute("SELECT * FROM event_presets").fetchall()],
+        "events": [dict(r) for r in c.execute("SELECT * FROM events").fetchall()]
+    }
+    c.close()
+    return JSONResponse(data, headers={"Content-Disposition": "attachment; filename=home-dashboard-kalender.json"})
+
+@app.post("/api/calendar/import")
+async def import_calendar(req: Request):
+    d = await req.json(); c = db()
+    for l in d.get("event_lists", []):
+        if l.get("name"): c.execute("INSERT OR REPLACE INTO event_lists (name, color) VALUES (?, ?)", (l["name"], l.get("color") or "#3b82f6"))
+    for p in d.get("event_presets", []):
+        if p.get("title"): c.execute("INSERT INTO event_presets (list_name, title, short_code, color, all_day, repeat) VALUES (?, ?, ?, ?, ?, ?)", (p.get("list_name") or "Allgemein", p["title"], p.get("short_code") or "", p.get("color") or "#3b82f6", 1 if p.get("all_day", True) else 0, p.get("repeat") or "none"))
+    for e in d.get("events", []):
+        if e.get("title") and e.get("event_dt"): c.execute("INSERT INTO events (title, short_code, event_dt, end_dt, all_day, repeat, notify_ntfy, profile_id, list_name, color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (e["title"], e.get("short_code") or "", e["event_dt"], e.get("end_dt") or "", 1 if e.get("all_day") else 0, e.get("repeat") or "none", 1 if e.get("notify_ntfy", True) else 0, int(e.get("profile_id", 0)), e.get("list_name") or "Allgemein", e.get("color") or ""))
+    c.commit(); c.close(); return {"ok": True}
+
 @app.post("/api/event-presets")
 async def add_event_preset(req: Request):
     d = await req.json(); c = db()
-    c.execute("INSERT INTO event_presets (list_name, title, color, all_day, repeat) VALUES (?, ?, ?, ?, ?)",
-              ((d.get("list_name") or "Allgemein").strip(), d["title"].strip(), d.get("color") or "#3b82f6", 1 if d.get("all_day", True) else 0, d.get("repeat") or "none"))
+    c.execute("INSERT INTO event_presets (list_name, title, short_code, color, all_day, repeat) VALUES (?, ?, ?, ?, ?, ?)",
+              ((d.get("list_name") or "Allgemein").strip(), d["title"].strip(), (d.get("short_code") or "").strip()[:4], d.get("color") or "#3b82f6", 1 if d.get("all_day", True) else 0, d.get("repeat") or "none"))
     c.commit(); c.close(); return {"ok": True}
 
 @app.delete("/api/event-presets/{pid}")
@@ -493,8 +520,8 @@ async def add_event(req: Request):
     d = await req.json(); c = db()
     ln = (d.get("list_name") or "Allgemein").strip() or "Allgemein"
     c.execute("INSERT OR IGNORE INTO event_lists (name, color) VALUES (?, ?)", (ln, "#3b82f6"))
-    c.execute("INSERT INTO events (title, event_dt, end_dt, all_day, repeat, notify_ntfy, profile_id, list_name, color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, (d.get("color") or "").strip()))
+    c.execute("INSERT INTO events (title, short_code, event_dt, end_dt, all_day, repeat, notify_ntfy, profile_id, list_name, color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              (d["title"].strip(), (d.get("short_code") or "").strip()[:4], d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, (d.get("color") or "").strip()))
     c.commit(); c.close(); return {"ok": True}
 
 @app.put("/api/events/{eid}")
@@ -502,8 +529,8 @@ async def update_event(eid: int, req: Request):
     d = await req.json(); c = db()
     ln = (d.get("list_name") or "Allgemein").strip() or "Allgemein"
     c.execute("INSERT OR IGNORE INTO event_lists (name, color) VALUES (?, ?)", (ln, "#3b82f6"))
-    c.execute("UPDATE events SET title=?, event_dt=?, end_dt=?, all_day=?, repeat=?, notify_ntfy=?, profile_id=?, list_name=?, color=? WHERE id=?",
-              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, (d.get("color") or "").strip(), eid))
+    c.execute("UPDATE events SET title=?, short_code=?, event_dt=?, end_dt=?, all_day=?, repeat=?, notify_ntfy=?, profile_id=?, list_name=?, color=? WHERE id=?",
+              (d["title"].strip(), (d.get("short_code") or "").strip()[:4], d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, (d.get("color") or "").strip(), eid))
     c.commit(); c.close(); return {"ok": True}
 
 @app.delete("/api/events/{eid}")

@@ -245,7 +245,7 @@ body.force-mobile #setMod .tabs button {
       <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
     </div>
   </div>
-</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Kalender ein-/ausblenden / Show / hide calendars">👁️</button><button id="allEvBtn" onclick="openAllEvMod()" style="white-space:nowrap">📋 Alle</button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
+</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="openCalCenterBtn" onclick="openCalCenter()" style="white-space:nowrap">📆 Kalender</button><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Kalender ein-/ausblenden / Show / hide calendars">👁️</button><button id="allEvBtn" onclick="openAllEvMod()" style="white-space:nowrap">📋 Alle</button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 <div id="sections"></div>
 <div class="modal" id="itemMod"><div class="mbox">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="itemTitle"></h3><button onclick="closeMod('itemMod')">✕</button></div>
@@ -422,6 +422,98 @@ body.force-mobile #setMod .tabs button {
     <div class="row"><button onclick="closeMod('bmMod')" data-i18n="cancel"></button><button class="pri" onclick="confirmBmImport()" data-i18n="bmImpSel"></button></div>
   </div>
 </div></div>
+<div class="modal" id="calCenterMod"><div class="mbox" style="width:940px;max-width:96vw;max-height:92vh;overflow-y:auto">
+  <div class="row drag-hdr" style="justify-content:space-between">
+    <h3 style="margin:0" id="ccTitle">📆 Kalender, Schichtplan &amp; Statistik</h3>
+    <button type="button" onclick="closeMod('calCenterMod')">✕</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--brd);padding-bottom:8px;margin-bottom:8px">
+    <button type="button" id="ccTabView" class="pri" onclick="switchCcTab('view')">📅 Kalenderansicht</button>
+    <button type="button" id="ccTabStat" onclick="switchCcTab('stat')">📊 Statistik</button>
+    <button type="button" id="ccTabMgr" onclick="switchCcTab('mgr')">⚡ Kalender &amp; Vorlagen</button>
+    <button type="button" id="ccTabExp" onclick="switchCcTab('exp')">💾 Export &amp; Import</button>
+  </div>
+  <div id="ccPaneView">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+      <div style="display:flex;gap:4px">
+        <button type="button" id="ccModeW" onclick="setCcMode('week')">Woche</button>
+        <button type="button" id="ccModeM" class="pri" onclick="setCcMode('month')">Monat</button>
+        <button type="button" id="ccModeY" onclick="setCcMode('year')">Jahr</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" onclick="navCc(-1)">◀</button>
+        <b id="ccPeriodLbl" style="min-width:160px;text-align:center"></b>
+        <button type="button" onclick="navCc(1)">▶</button>
+        <button type="button" onclick="ccRefDate=new Date();renderCalCenter()">Heute</button>
+      </div>
+      <select id="ccCalFilter" onchange="renderCalCenter()" style="min-width:150px"></select>
+    </div>
+    <div id="ccGridWrap"></div>
+  </div>
+  <div id="ccPaneStat" style="display:none">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+      <div style="display:flex;gap:4px">
+        <button type="button" id="stModeW" onclick="setStMode('week')">Woche</button>
+        <button type="button" id="stModeM" class="pri" onclick="setStMode('month')">Monat</button>
+        <button type="button" id="stModeY" onclick="setStMode('year')">Jahr</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" onclick="navCc(-1)">◀</button>
+        <b id="stPeriodLbl" style="min-width:160px;text-align:center"></b>
+        <button type="button" onclick="navCc(1)">▶</button>
+      </div>
+      <select id="stCalFilter" onchange="renderCcStats()" style="min-width:150px"></select>
+    </div>
+    <div id="ccStatGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px"></div>
+  </div>
+  <div id="ccPaneMgr" style="display:none">
+    <div class="g2" style="gap:14px">
+      <div style="padding:10px;border:1px solid var(--brd);border-radius:10px">
+        <b style="display:block;margin-bottom:8px">📅 Kalender anlegen &amp; verwalten</b>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="mgrCalName" placeholder="z. B. Dienstplan, Müllplan..." style="flex:1">
+          <input type="color" id="mgrCalCol" value="#3b82f6" style="width:38px;height:34px;padding:2px">
+          <button type="button" class="pri" onclick="mgrAddCal()">+</button>
+        </div>
+        <div id="mgrCalList" style="display:grid;gap:5px"></div>
+      </div>
+      <div style="padding:10px;border:1px solid var(--brd);border-radius:10px">
+        <b style="display:block;margin-bottom:8px">⚡ Schnell-Vorlagen &amp; Kürzel (z. B. 24, U, K, F)</b>
+        <div style="display:grid;gap:6px;margin-bottom:8px">
+          <div style="display:flex;gap:6px">
+            <select id="mgrPreCal" style="flex:1"></select>
+            <input id="mgrPreShort" maxlength="4" placeholder="Kürzel" style="width:72px;text-align:center;font-weight:700">
+            <input type="color" id="mgrPreCol" value="#8b5cf6" style="width:38px;height:34px;padding:2px">
+          </div>
+          <div style="display:flex;gap:6px">
+            <input id="mgrPreTitle" placeholder="Titel (z. B. Dienst 24, Urlaub, Krank)" style="flex:1">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:.8rem"><input type="checkbox" id="mgrPreAllDay" checked> Ganzt.</label>
+            <button type="button" class="pri" onclick="mgrAddPreset()">+</button>
+          </div>
+        </div>
+        <div id="mgrPreList" style="display:grid;gap:5px;max-height:260px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+  <div id="ccPaneExp" style="display:none">
+    <div style="display:grid;gap:12px;padding:8px 0">
+      <div style="padding:12px;border:1px solid var(--brd);border-radius:10px">
+        <b>📤 Kalender, Vorlagen &amp; Termine sichern</b>
+        <p style="font-size:.84rem;color:var(--mut);margin:4px 0 10px">Exportiere alle Kalender, Vorlagen und Termine als JSON-Backup oder als Standard-.ics-Kalenderdatei.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <a class="btn pri" href="/api/calendar/export" style="text-decoration:none;padding:8px 14px;border-radius:8px;background:var(--acc);color:#fff">💾 JSON-Sicherung herunterladen</a>
+          <button type="button" onclick="downloadIcsExport()">📅 Als .ics Kalenderdatei exportieren</button>
+        </div>
+      </div>
+      <div style="padding:12px;border:1px solid var(--brd);border-radius:10px">
+        <b>📥 JSON-Sicherung wiederherstellen / importieren</b>
+        <p style="font-size:.84rem;color:var(--mut);margin:4px 0 10px">Importiert Kalender, Vorlagen und Termine aus einer zuvor gespeicherten JSON-Datei.</p>
+        <input type="file" accept=".json" onchange="importCalJson(this)">
+      </div>
+    </div>
+  </div>
+</div></div>
+
 <div class="modal" id="evVisMod"><div class="mbox" style="width:380px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 style="margin:0" id="evVisTitle">👁️ Kalender</h3><button type="button" onclick="closeMod('evVisMod')">✕</button></div>
   <p style="font-size:.84rem;color:var(--mut);margin:4px 0 8px" id="evVisSub">Wähle aus, welche Kalender auf deiner Startseite angezeigt werden:</p>
@@ -430,7 +522,7 @@ body.force-mobile #setMod .tabs button {
 </div></div>
 <div class="modal" id="evMod"><div class="mbox" style="width:520px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button type="button" onclick="closeMod('evMod')">✕</button></div>
-  <input type="hidden" id="evEditId"><input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
+  <input type="hidden" id="evEditId"><div style="display:flex;gap:6px"><input id="evName" style="flex:1" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()"><input id="evShort" maxlength="4" placeholder="Kürzel (z.B. 24, U, K)" style="width:140px;text-align:center;font-weight:700"></div>
   <div class="g2">
     <div><label class="lbl" style="font-size:.78rem;color:var(--mut)" id="lblEvScope">👥 Gilt für</label><select id="evScope" style="width:100%"></select></div>
     <div>
@@ -822,6 +914,7 @@ function applyEvPreset(id){
   const p=((S&&S.event_presets)||[]).find(x=>x.id===id);
   if(!p)return;
   evName.value=p.title;
+  if(typeof evShort!=="undefined")evShort.value=p.short_code||"";
   evCustomCol.value=p.color||"#3b82f6";
   evAllDay.checked=Boolean(p.all_day);
   toggleEvAllDay();
@@ -830,7 +923,7 @@ function applyEvPreset(id){
 async function saveCurrentAsPreset(){
   const t=evName.value.trim();
   if(!t){evName.focus();return;}
-  await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:evList.value||"Allgemein",title:t,color:evCustomCol.value,all_day:evAllDay.checked,repeat:evRep.value})});
+  await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:evList.value||"Allgemein",title:t,short_code:typeof evShort!=="undefined"?evShort.value.trim():"",color:evCustomCol.value,all_day:evAllDay.checked,repeat:evRep.value})});
   await load();renderEvPresets();
 }
 async function delEvPreset(id){
@@ -871,7 +964,7 @@ function renderEvents(){
   evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{
     const c=e.color||evCatColor(e.list_name||"Allgemein");
     return '<div class="ev-chip" style="border-left:4px solid '+c+';background:'+c+'14">' +
-      '<span>'+evOwnerBadge(e.profile_id)+' <b style="color:'+c+'">'+e.title+'</b> <span style="font-size:.82rem;color:var(--mut)">'+fmtEvRange(e)+'</span></span>' +
+      '<span>'+evOwnerBadge(e.profile_id)+' (e.short_code?'<span style="padding:0 5px;border-radius:5px;background:'+c+';color:#fff;font-size:.76rem;font-weight:700">'+e.short_code+'</span> ':'')+'<b style="color:'+c+'">'+e.title+'</b> <span style="font-size:.82rem;color:var(--mut)">'+fmtEvRange(e)+'</span></span>' +
       '<span style="cursor:pointer" title="Edit" onclick="openEvMod('+e.id+')">✏️</span>' +
       '<span style="cursor:pointer;color:var(--acc)" title="Snooze +1h" onclick="snoozeEvent('+e.id+',60)">💤</span>' +
       '<span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span>' +
@@ -934,7 +1027,7 @@ function openEvMod(editId=null){
   evEditId.value=ev?ev.id:"";const _evH=evMod.querySelector("h3");if(_evH)_evH.textContent=ev?"✏️ Termin bearbeiten":(I18N[(S&&S.profile.lang)||"de"]||I18N.de).evTitle;
   calPop.style.display="none";newEvCatBox.style.display="none";
   if(ev){
-    evName.value=ev.title||"";
+    evName.value=ev.title||"";if(typeof evShort!=="undefined")evShort.value=ev.short_code||"";
     evStartD.value=isoToDeDate((ev.event_dt||"").slice(0,10));
     evStartT.value=(ev.event_dt||"").slice(11,16)||"09:00";
     evAllDay.checked=Boolean(ev.all_day);
@@ -950,7 +1043,7 @@ function openEvMod(editId=null){
     evStartD.value=isoToDeDate(now.toISOString().slice(0,10));evStartT.value=now.toTimeString().slice(0,5);
     evEndD.value="";evEndT.value="";evAllDay.checked=false;evHasEnd.checked=false;evRep.value="none";evNtfy.checked=true;
     toggleEvAllDay();toggleEvEnd();
-    evName.value="";
+    evName.value="";if(typeof evShort!=="undefined")evShort.value="";
     const _defCal=(typeof activeEvList!=="undefined"&&activeEvList!=="ALL")?activeEvList:"Allgemein";fillEvCatSelect(_defCal);if(typeof evCustomCol!=="undefined")evCustomCol.value=evCatColor(_defCal);renderEvPresets();
   }
   if(typeof evScope!=="undefined"&&S&&S.profiles){
@@ -978,7 +1071,7 @@ async function addEvent(){
   const ad=evAllDay.checked,st=ad?"00:00":((evStartT.value.trim().length===5)?evStartT.value.trim():"09:00");
   let endDt="";
   if(evHasEnd.checked){const ed=deToIsoDate(evEndD.value.trim())||sd,et=ad?"23:59":((evEndT.value.trim().length===5)?evEndT.value.trim():st);endDt=ed+"T"+et;}
-  const payload={title:evName.value,event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein",color:typeof evCustomCol!=="undefined"?evCustomCol.value:""};
+  const payload={title:evName.value,short_code:typeof evShort!=="undefined"?evShort.value.trim():"",event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein",color:typeof evCustomCol!=="undefined"?evCustomCol.value:""};
   const eid=evEditId.value;
   if(eid){await fetch("/api/events/"+eid,{method:"PUT",body:JSON.stringify(payload)});}
   else{await fetch("/api/events",{method:"POST",body:JSON.stringify(payload)});}
@@ -1682,6 +1775,108 @@ async function startSetupReset(){
   mo.observe(document.body, { childList: true, subtree: true });
   addMaxBtns();
 })();
+
+
+let ccTab="view", ccMode="month", stMode="month", ccRefDate=new Date();
+function openCalCenter(tab="view"){
+  ccTab=tab;const cats=(S&&S.event_lists)||[];
+  const opts='<option value="ALL">🌐 Alle Kalender</option>'+cats.map(c=>'<option value="'+c.name+'">'+c.name+'</option>').join('');
+  if(typeof ccCalFilter!=="undefined")ccCalFilter.innerHTML=opts;
+  if(typeof stCalFilter!=="undefined")stCalFilter.innerHTML=opts;
+  if(typeof mgrPreCal!=="undefined")mgrPreCal.innerHTML=cats.map(c=>'<option value="'+c.name+'">'+c.name+'</option>').join('');
+  switchCcTab(tab);calCenterMod.classList.add("open");
+}
+function switchCcTab(t){
+  ccTab=t;["view","stat","mgr","exp"].forEach(k=>{const p=document.getElementById("ccPane"+k[0].toUpperCase()+k.slice(1)),b=document.getElementById("ccTab"+k[0].toUpperCase()+k.slice(1));if(p)p.style.display=(k===t)?"block":"none";if(b)b.className=(k===t)?"pri":"";});
+  if(t==="view")renderCalCenter();if(t==="stat")renderCcStats();if(t==="mgr")renderCcMgr();
+}
+function setCcMode(m){ccMode=m;ccModeW.className=m==="week"?"pri":"";ccModeM.className=m==="month"?"pri":"";ccModeY.className=m==="year"?"pri":"";renderCalCenter();}
+function setStMode(m){stMode=m;stModeW.className=m==="week"?"pri":"";stModeM.className=m==="month"?"pri":"";stModeY.className=m==="year"?"pri":"";renderCcStats();}
+function navCc(dir){
+  const mode=ccTab==="stat"?stMode:ccMode;
+  if(mode==="week")ccRefDate=new Date(ccRefDate.getFullYear(),ccRefDate.getMonth(),ccRefDate.getDate()+dir*7);
+  else if(mode==="month")ccRefDate=new Date(ccRefDate.getFullYear(),ccRefDate.getMonth()+dir,1);
+  else ccRefDate=new Date(ccRefDate.getFullYear()+dir,0,1);
+  if(ccTab==="stat")renderCcStats(); else renderCalCenter();
+}
+function isoYmd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function eventsOnDay(ymd,calF){return ((S&&S.events)||[]).filter(e=>{if(calF&&calF!=="ALL"&&(e.list_name||"Allgemein")!==calF)return false;const s=(e.event_dt||"").slice(0,10),en=(e.end_dt||"").slice(0,10)||s;return ymd>=s&&ymd<=en;});}
+function openNewEvOnDate(ymd){closeMod("calCenterMod");openEvMod();evStartD.value=isoToDeDate(ymd);evAllDay.checked=true;toggleEvAllDay();}
+function renderCalCenter(){
+  const calF=(typeof ccCalFilter!=="undefined"&&ccCalFilter.value)||"ALL",y=ccRefDate.getFullYear(),m=ccRefDate.getMonth(),today=isoYmd(new Date());
+  const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],wdays=["Mo","Di","Mi","Do","Fr","Sa","So"];
+  if(ccMode==="month"){
+    ccPeriodLbl.textContent=months[m]+" "+y;
+    const first=new Date(y,m,1),startOff=(first.getDay()+6)%7,daysInM=new Date(y,m+1,0).getDate();
+    let html='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">';
+    wdays.forEach(w=>html+='<div style="text-align:center;font-weight:700;font-size:.8rem;color:var(--mut);padding:4px">'+w+'</div>');
+    for(let i=0;i<startOff;i++)html+='<div style="min-height:66px"></div>';
+    for(let d=1;d<=daysInM;d++){
+      const ymd=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),evs=eventsOnDay(ymd,calF),isT=ymd===today;
+      html+='<div onclick="openNewEvOnDate(&quot;'+ymd+'&quot;)" style="min-height:66px;padding:4px;border:1px solid '+(isT?'var(--acc)':'var(--brd)')+';border-radius:8px;background:'+(isT?'rgba(59,130,246,.08)':'rgba(128,128,128,.04)')+';cursor:pointer;display:flex;flex-direction:column;gap:2px"><span style="font-size:.78rem;font-weight:'+(isT?'800':'600')+'">'+d+'</span>'+evs.slice(0,3).map(e=>{const c=e.color||evCatColor(e.list_name||"Allgemein");return '<span onclick="event.stopPropagation();closeMod(&quot;calCenterMod&quot;);openEvMod('+e.id+')" style="font-size:.72rem;padding:1px 4px;border-radius:4px;background:'+c+';color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(e.short_code||e.title)+'</span>';}).join("")+(evs.length>3?'<span style="font-size:.68rem;color:var(--mut)">+'+(evs.length-3)+'</span>':'')+'</div>';
+    }
+    ccGridWrap.innerHTML=html+'</div>';
+  } else if(ccMode==="week"){
+    const mon=new Date(y,m,ccRefDate.getDate()-((ccRefDate.getDay()+6)%7)),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+    ccPeriodLbl.textContent=isoToDeDate(isoYmd(mon)).slice(0,6)+" – "+isoToDeDate(isoYmd(sun));
+    let html='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">';
+    for(let i=0;i<7;i++){
+      const cur=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),ymd=isoYmd(cur),evs=eventsOnDay(ymd,calF),isT=ymd===today;
+      html+='<div onclick="openNewEvOnDate(&quot;'+ymd+'&quot;)" style="min-height:160px;padding:6px;border:1px solid '+(isT?'var(--acc)':'var(--brd)')+';border-radius:8px;background:rgba(128,128,128,.04);cursor:pointer;display:flex;flex-direction:column;gap:4px"><div style="font-weight:700;font-size:.8rem;border-bottom:1px solid var(--brd);padding-bottom:3px">'+wdays[i]+' '+String(cur.getDate()).padStart(2,"0")+'.'+String(cur.getMonth()+1).padStart(2,"0")+'.</div>'+evs.map(e=>{const c=e.color||evCatColor(e.list_name||"Allgemein");return '<div onclick="event.stopPropagation();closeMod(&quot;calCenterMod&quot;);openEvMod('+e.id+')" style="font-size:.76rem;padding:3px 5px;border-radius:5px;background:'+c+';color:#fff;font-weight:600">'+(e.short_code?'['+e.short_code+'] ':'')+esc(e.title)+'</div>';}).join("")+'</div>';
+    }
+    ccGridWrap.innerHTML=html+'</div>';
+  } else {
+    ccPeriodLbl.textContent="Jahr "+y;let html='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px">';
+    for(let mo=0;mo<12;mo++){
+      const first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
+      html+='<div style="padding:6px;border:1px solid var(--brd);border-radius:8px"><b style="font-size:.8rem;display:block;margin-bottom:4px">'+months[mo]+'</b><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:.68rem;text-align:center">';
+      wdays.forEach(w=>html+='<span style="color:var(--mut)">'+w[0]+'</span>');for(let i=0;i<off;i++)html+='<span></span>';
+      for(let d=1;d<=dim;d++){const ymd=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),evs=eventsOnDay(ymd,calF),top=evs[0],bg=top?(top.color||evCatColor(top.list_name||"Allgemein")):"transparent";html+='<span onclick="openNewEvOnDate(&quot;'+ymd+'&quot;)" title="'+(top?esc(top.title):ymd)+'" style="padding:2px 0;border-radius:4px;cursor:pointer;background:'+bg+';color:'+(top?'#fff':'inherit')+';font-weight:'+(top?'700':'400')+'">'+(top&&top.short_code?top.short_code:d)+'</span>';}
+      html+='</div></div>';
+    }
+    ccGridWrap.innerHTML=html+'</div>';
+  }
+}
+
+
+function renderCcStats(){
+  const calF=(typeof stCalFilter!=="undefined"&&stCalFilter.value)||"ALL",y=ccRefDate.getFullYear(),m=ccRefDate.getMonth();
+  const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  let sDate,eDate;
+  if(stMode==="week"){sDate=new Date(y,m,ccRefDate.getDate()-((ccRefDate.getDay()+6)%7));eDate=new Date(sDate.getFullYear(),sDate.getMonth(),sDate.getDate()+6);stPeriodLbl.textContent=isoToDeDate(isoYmd(sDate)).slice(0,6)+" – "+isoToDeDate(isoYmd(eDate));}
+  else if(stMode==="month"){sDate=new Date(y,m,1);eDate=new Date(y,m+1,0);stPeriodLbl.textContent=months[m]+" "+y;}
+  else{sDate=new Date(y,0,1);eDate=new Date(y,11,31);stPeriodLbl.textContent="Jahr "+y;}
+  const counts={};
+  for(let d=new Date(sDate);d<=eDate;d.setDate(d.getDate()+1)){
+    eventsOnDay(isoYmd(d),calF).forEach(e=>{
+      const key=(e.short_code?e.short_code+" • ":"")+e.title,c=e.color||evCatColor(e.list_name||"Allgemein");
+      if(!counts[key])counts[key]={days:0,color:c,code:e.short_code||"",title:e.title};
+      counts[key].days++;
+    });
+  }
+  const arr=Object.values(counts).sort((a,b)=>b.days-a.days);
+  ccStatGrid.innerHTML=arr.length?arr.map(x=>'<div style="padding:12px;border:1px solid var(--brd);border-left:5px solid '+x.color+';border-radius:10px;background:rgba(128,128,128,.05)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b>'+(x.code?'<span style="padding:1px 6px;border-radius:6px;background:'+x.color+';color:#fff;font-size:.76rem;font-weight:700">'+esc(x.code)+'</span>':'')+'</div><div style="font-size:1.4rem;font-weight:800;color:'+x.color+';margin-top:6px">'+x.days+' Tage</div></div>').join(""):'<span style="color:var(--mut)">Keine Termine in diesem Zeitraum vorhanden.</span>';
+}
+function renderCcMgr(){
+  const cats=(S&&S.event_lists)||[];
+  mgrCalList.innerHTML=cats.map(c=>'<div class="urow" style="padding:5px 8px;border-left:4px solid '+c.color+'"><b>'+esc(c.name)+'</b>'+(c.name!=="Allgemein"?'<button type="button" style="color:#ef4444;padding:2px 7px" onclick="mgrDelCal(&quot;'+c.name.replace(/"/g,'&quot;')+'&quot;)">✕</button>':'')+'</div>').join("");
+  const pres=(S&&S.event_presets)||[];
+  mgrPreList.innerHTML=pres.map(p=>'<div class="urow" style="padding:5px 8px;border-left:4px solid '+p.color+'"><span>'+(p.short_code?'<b style="background:'+p.color+';color:#fff;padding:1px 5px;border-radius:4px;font-size:.74rem;margin-right:5px">'+esc(p.short_code)+'</b>':'')+'<b>'+esc(p.title)+'</b> <span style="font-size:.78rem;color:var(--mut)">('+esc(p.list_name)+')</span></span><button type="button" style="color:#ef4444;padding:2px 7px" onclick="mgrDelPre('+p.id+')">✕</button></div>').join("");
+}
+async function mgrAddCal(){const nm=mgrCalName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:mgrCalCol.value})});mgrCalName.value="";await load();renderCcMgr();}
+async function mgrDelCal(nm){await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();renderCcMgr();}
+async function mgrAddPreset(){const t=mgrPreTitle.value.trim();if(!t)return;await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:mgrPreCal.value||"Allgemein",title:t,short_code:mgrPreShort.value.trim(),color:mgrPreCol.value,all_day:mgrPreAllDay.checked,repeat:"none"})});mgrPreTitle.value="";mgrPreShort.value="";await load();renderCcMgr();}
+async function mgrDelPre(id){await fetch("/api/event-presets/"+id,{method:"DELETE"});await load();renderCcMgr();}
+function downloadIcsExport(){
+  const evs=(S&&S.events)||[];let ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Home Dashboard//DE\r\n";
+  evs.forEach(e=>{const dt=(e.event_dt||"").replace(/[-:]/g,"");ics+="BEGIN:VEVENT\r\nUID:hd-"+e.id+"@homedashboard\r\nDTSTART:"+dt+"00\r\nSUMMARY:"+(e.short_code?"["+e.short_code+"] ":"")+e.title+"\r\nCATEGORIES:"+(e.list_name||"Allgemein")+"\r\nEND:VEVENT\r\n";});
+  ics+="END:VCALENDAR";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="home-dashboard-kalender.ics";a.click();
+}
+async function importCalJson(inp){
+  if(!inp.files.length)return;const data=JSON.parse(await inp.files[0].text());
+  await fetch("/api/calendar/import",{method:"POST",body:JSON.stringify(data)});
+  await load();renderCcMgr();alert("Kalender & Termine erfolgreich importiert!");
+}
 
 </script>
 <div class="mod" id="wizMod" style="z-index:2500">
