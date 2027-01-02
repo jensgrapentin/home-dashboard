@@ -2086,6 +2086,10 @@ async function importCalJson(inp){
   await load();renderCcMgr();alert("Kalender & Termine erfolgreich importiert!");
 }
 
+
+if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}
+setTimeout(()=>{if(new URLSearchParams(location.search).get("open")==="calendar"&&typeof openCalCenter==="function")openCalCenter();},350);
+
 </script>
 <div class="mod" id="wizMod" style="z-index:2500">
   <div class="mod-card" style="max-width:540px">
