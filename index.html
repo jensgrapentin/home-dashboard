@@ -837,6 +837,23 @@ async function delEvPreset(id){
   await fetch("/api/event-presets/"+id,{method:"DELETE"});
   await load();renderEvPresets();
 }
+function getHiddenEvCats(){try{return JSON.parse(localStorage.getItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1))||"[]");}catch(e){return [];}}
+function setHiddenEvCats(arr){localStorage.setItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1),JSON.stringify(arr));renderEvents();}
+function toggleEvCatHidden(name){let h=getHiddenEvCats();h=h.includes(name)?h.filter(x=>x!==name):[...h,name];setHiddenEvCats(h);renderEvVisList();}
+function renderEvVisList(){
+  const savedCats=(S&&S.event_lists||[]).map(x=>x.name);
+  const allEvs=(S&&S.events)||[];
+  const cats=[...new Set([...savedCats,...allEvs.map(e=>e.list_name||"Allgemein")])];
+  const hid=getHiddenEvCats();
+  evVisList.innerHTML=cats.map(l=>{
+    const c=evCatColor(l),vis=!hid.includes(l);
+    return '<label style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--brd);border-left:4px solid '+c+';border-radius:8px;cursor:pointer">' +
+      '<span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:'+c+'">'+evListIcon(l)+' '+l+'</span>' +
+      '<input type="checkbox" '+(vis?'checked':'')+' onchange="toggleEvCatHidden(&quot;'+l.replace(/"/g,'&quot;')+'&quot;)">' +
+    '</label>';
+  }).join("");
+}
+function toggleEvVisPop(){const _en=(S&&S.profile.lang)==="en";if(typeof evVisTitle!=="undefined")evVisTitle.textContent=_en?"👁️ Calendars":"👁️ Kalender";if(typeof evVisSub!=="undefined")evVisSub.textContent=_en?"Choose which calendars are shown on your home screen:":"Wähle aus, welche Kalender auf deiner Startseite angezeigt werden:";renderEvVisList();evVisMod.classList.add("open");}
 function renderEvents(){
   const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de,allEvs=(S&&S.events)||[];
   evBar.style.display=(S&&S.settings.show_events==="0")?"none":"flex";
@@ -1586,7 +1603,7 @@ async function finishWizard(){
   if(city){
     setBody.location_name=city;
     try{
-      const g=await(await fetch("https://https://open-meteo.com/v1/search?count=1&language=de&name="+encodeURIComponent(city))).json();
+      const g=await(await fetch("https://open-meteo.com/v1/search?count=1&language=de&name="+encodeURIComponent(city))).json();
       if(g.results&&g.results[0]){setBody.lat=String(g.results[0].latitude);setBody.lon=String(g.results[0].longitude);setBody.location_name=g.results[0].name;}
     }catch(e){}
   }
