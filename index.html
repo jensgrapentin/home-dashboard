@@ -964,7 +964,7 @@ function renderEvents(){
   evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{
     const c=e.color||evCatColor(e.list_name||"Allgemein");
     return '<div class="ev-chip" style="border-left:4px solid '+c+';background:'+c+'14">' +
-      '<span>'+evOwnerBadge(e.profile_id)+' (e.short_code?'<span style="padding:0 5px;border-radius:5px;background:'+c+';color:#fff;font-size:.76rem;font-weight:700">'+e.short_code+'</span> ':'')+'<b style="color:'+c+'">'+e.title+'</b> <span style="font-size:.82rem;color:var(--mut)">'+fmtEvRange(e)+'</span></span>' +
+      '<span>'+evOwnerBadge(e.profile_id)+' '+(e.short_code?'<span style="padding:0 5px;border-radius:5px;background:'+c+';color:#fff;font-size:.76rem;font-weight:700">'+e.short_code+'</span> ':'')+'<b style="color:'+c+'">'+e.title+'</b> <span style="font-size:.82rem;color:var(--mut)">'+fmtEvRange(e)+'</span></span>' +
       '<span style="cursor:pointer" title="Edit" onclick="openEvMod('+e.id+')">✏️</span>' +
       '<span style="cursor:pointer;color:var(--acc)" title="Snooze +1h" onclick="snoozeEvent('+e.id+',60)">💤</span>' +
       '<span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span>' +
