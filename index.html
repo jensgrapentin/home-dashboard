@@ -738,8 +738,9 @@ function applySize(sz){document.body.className=(document.body.classList.contains
 function applyLang(l){renderHelpGuide();const d=I18N[l]||I18N.de;document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=d[e.dataset.i18n]||"");document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=d[e.dataset.ph]||"");q.placeholder=d.search;if(lastW)renderWeather(lastW)}
 function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.startsWith(":"))return "http://"+getHost()+u;if(u.startsWith("https://:"))return "https://"+getHost()+u.slice(8);if(!u.startsWith("http://")&&!u.startsWith("https://"))return(/^(127\.|192\.168\.|10\.|172\.|localhost)/.test(u)?"http://":"https://")+u;return u}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
-async function load(){
-  const _hasPid=!!localStorage.getItem("hd_pid");S=await(await fetch("/api/state?profile_id="+pid())).json();if(S.needs_setup||!_hasPid){openWizard();}if(S.host_ip)SERVER_IP=S.host_ip;
+function applyStateObj(){
+  if(!S||!S.profile)return;
+  if(S.host_ip)SERVER_IP=S.host_ip;
       profSel.innerHTML=S.profiles.map(p=>'<option value="'+p.id+'"'+(p.id===S.profile.id?' selected':'')+'>'+p.name+'</option>').join("");
   curAv.innerHTML=renderAvHtml(S.profile.avatar);
   const dt=S.settings.dash_title||"Home Dashboard",di=S.settings.dash_icon||"🏠";
@@ -755,6 +756,15 @@ async function load(){
   if(S.profile.card_bg)cBgPick.value=S.profile.card_bg;if(S.profile.card_txt)cTxtPick.value=S.profile.card_txt;
   applyBg(S.profile.bg_image,bgDim.value);setAccColor(S.profile.accent_col||"",S.profile.accent_txt||"");if(S.profile.accent_col&&typeof cAccPick!=="undefined")cAccPick.value=S.profile.accent_col;if(S.profile.accent_txt&&typeof cAccTxtPick!=="undefined")cAccTxtPick.value=S.profile.accent_txt;applySize(sizeSel.value);applyLang(langSel.value);
   renderUsers();syncCustomProfMenu();renderEvents();render();applyTopWidgetOrder();initWidgetResize();if(!window._topDndInit){window._topDndInit=1;initTopWidgetDnd();}
+}
+async function load(){
+  const _hasPid=!!localStorage.getItem("hd_pid");
+  const _ck="hd_state_cache_"+pid();
+  if(!S){try{const _c=localStorage.getItem(_ck);if(_c){S=JSON.parse(_c);applyStateObj();}}catch(e){}}
+  S=await(await fetch("/api/state?profile_id="+pid())).json();
+  try{localStorage.setItem(_ck,JSON.stringify(S));}catch(e){}
+  if(S.needs_setup||!_hasPid){openWizard();}
+  applyStateObj();
 }
 function getClkPrefs(){try{return Object.assign({style:"digital",tz:""},JSON.parse(localStorage.getItem("hd_clk_prefs")||"{}"));}catch(e){return{style:"digital",tz:""};}}
 function saveClkPrefs(){if(typeof clkStyleSel!=="undefined"&&typeof tzSel!=="undefined"){localStorage.setItem("hd_clk_prefs",JSON.stringify({style:clkStyleSel.value,tz:tzSel.value}));tickClock();}}
