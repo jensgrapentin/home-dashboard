@@ -245,7 +245,7 @@ body.force-mobile #setMod .tabs button {
       <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
     </div>
   </div>
-</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Show / hide event categories">👁️</button><button id="allEvBtn" onclick="openAllEvMod()"></button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
+</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Kalender ein-/ausblenden / Show / hide calendars">👁️</button><button id="allEvBtn" onclick="openAllEvMod()"></button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 <div id="sections"></div>
 <div class="modal" id="itemMod"><div class="mbox">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="itemTitle"></h3><button onclick="closeMod('itemMod')">✕</button></div>
@@ -423,8 +423,8 @@ body.force-mobile #setMod .tabs button {
   </div>
 </div></div>
 <div class="modal" id="evVisMod"><div class="mbox" style="width:380px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 style="margin:0" id="evVisTitle">👁️ Termin-Kategorien</h3><button type="button" onclick="closeMod('evVisMod')">✕</button></div>
-  <p style="font-size:.84rem;color:var(--mut);margin:4px 0 8px" id="evVisSub">Wähle aus, welche Termin-Kategorien auf deiner Startseite angezeigt werden:</p>
+  <div class="row drag-hdr" style="justify-content:space-between"><h3 style="margin:0" id="evVisTitle">👁️ Kalender</h3><button type="button" onclick="closeMod('evVisMod')">✕</button></div>
+  <p style="font-size:.84rem;color:var(--mut);margin:4px 0 8px" id="evVisSub">Wähle aus, welche Kalender auf deiner Startseite angezeigt werden:</p>
   <div id="evVisList" style="display:grid;gap:6px"></div>
   <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="pri" onclick="closeMod('evVisMod')">OK</button></div>
 </div></div>
@@ -434,18 +434,28 @@ body.force-mobile #setMod .tabs button {
   <div class="g2">
     <div><label class="lbl" style="font-size:.78rem;color:var(--mut)" id="lblEvScope">👥 Gilt für</label><select id="evScope" style="width:100%"></select></div>
     <div>
-      <label class="lbl" style="font-size:.78rem;color:var(--mut)" id="lblEvCat">🏷️ Kategorie</label>
+      <label class="lbl" style="font-size:.78rem;color:var(--mut)" id="lblEvCat">📅 Kalender</label>
       <div style="display:flex;gap:4px;align-items:center">
         <span id="evCatDot" style="display:none" style="width:14px;height:14px;border-radius:50%;background:#3b82f6;flex-shrink:0;border:1px solid rgba(0,0,0,.2)"></span>
         <select id="evList" style="flex:1" onchange="updEvCatDot()"></select>
-        <button type="button" title="New category" style="padding:6px 8px" onclick="openEvCatEdit(false)">➕</button>
-        <button type="button" title="Edit category" style="padding:6px 8px" onclick="openEvCatEdit(true)">✏️</button>
-        <button type="button" title="Delete category" style="padding:6px 8px;color:#ef4444" onclick="delCurEvCat()">🗑️</button>
+        <button type="button" title="Neuer Kalender / New calendar" style="padding:6px 8px" onclick="openEvCatEdit(false)">➕</button>
+        <button type="button" title="Kalender bearbeiten / Edit calendar" style="padding:6px 8px" onclick="openEvCatEdit(true)">✏️</button>
+        <button type="button" title="Kalender löschen / Delete calendar" style="padding:6px 8px;color:#ef4444" onclick="delCurEvCat()">🗑️</button>
       </div>
     </div>
   </div>
+  <div id="evPresetBar" style="display:grid;gap:6px;padding:8px;border:1px solid var(--brd);border-radius:8px;background:rgba(128,128,128,.05)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+      <span id="lblEvPresets" style="font-size:.78rem;color:var(--mut);font-weight:600">⚡ Schnell-Vorlagen</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:.76rem;color:var(--mut);cursor:pointer"><span id="lblEvCol">Farbe:</span><input type="color" id="evCustomCol" value="#3b82f6" style="width:26px;height:22px;padding:1px;border:none;cursor:pointer"></label>
+        <button type="button" style="padding:2px 7px;font-size:.75rem" onclick="saveCurrentAsPreset()" title="Aktuellen Titel & Farbe als Vorlage speichern">+ Vorlage</button>
+      </div>
+    </div>
+    <div id="evPresetChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+  </div>
   <div id="newEvCatBox" style="display:none;padding:8px;border:1px solid var(--brd);border-radius:8px;background:rgba(128,128,128,.07);gap:6px;align-items:center">
-    <input type="hidden" id="editEvCatOld"><input id="newEvCatName" placeholder="Kategoriename..." style="flex:1">
+    <input type="hidden" id="editEvCatOld"><input id="newEvCatName" placeholder="Kalendername..." style="flex:1">
     <input type="color" id="newEvCatCol" value="#3b82f6" style="width:38px;height:34px;padding:2px;cursor:pointer">
     <button type="button" class="pri" onclick="saveNewEvCat()">✓</button>
   </div>
@@ -772,24 +782,50 @@ function evCatColor(l){const found=(S&&S.event_lists||[]).find(x=>x.name===l);re
 function evAllUsersTxt(){return (S&&S.profile.lang)==="en"?"🌐 All Users":"🌐 Alle Nutzer";}
 function evAllDayTxt(){return (S&&S.profile.lang)==="en"?"(All Day)":"(Ganztägig)";}
 function evOwnerBadge(pid){if(!pid||pid===0)return '<span title="All users" style="opacity:.75;font-size:.78rem">🌐</span>';const p=(S&&S.profiles||[]).find(u=>u.id===pid);return p?'<span title="'+p.name+'" style="opacity:.8;font-size:.78rem">'+(p.avatar||'👤')+'</span>':'';}
-function fmtEvRange(e){const s=(e.event_dt||"").replace("T"," "),en=(e.end_dt||"").replace("T"," "),sp=e.all_day?s.slice(0,10)+" '+evAllDayTxt()+'":s;if(!en)return sp;return sp+" → "+(e.all_day?en.slice(0,10):en);}
-function getHiddenEvCats(){try{return JSON.parse(localStorage.getItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1))||"[]");}catch(e){return [];}}
-function setHiddenEvCats(arr){localStorage.setItem("hd_hid_evcats_"+(S&&S.profile?S.profile.id:1),JSON.stringify(arr));renderEvents();}
-function toggleEvCatHidden(name){let h=getHiddenEvCats();h=h.includes(name)?h.filter(x=>x!==name):[...h,name];setHiddenEvCats(h);renderEvVisList();}
-function renderEvVisList(){
-  const savedCats=(S&&S.event_lists||[]).map(x=>x.name);
-  const allEvs=(S&&S.events)||[];
-  const cats=[...new Set([...savedCats,...allEvs.map(e=>e.list_name||"Allgemein")])];
-  const hid=getHiddenEvCats();
-  evVisList.innerHTML=cats.map(l=>{
-    const c=evCatColor(l),vis=!hid.includes(l);
-    return '<label style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--brd);border-left:4px solid '+c+';border-radius:8px;cursor:pointer">' +
-      '<span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:'+c+'">'+evListIcon(l)+' '+l+'</span>' +
-      '<input type="checkbox" '+(vis?'checked':'')+' onchange="toggleEvCatHidden(\''+l.replace(/'/g,"\\'")+'\')">' +
-    '</label>';
-  }).join("");
+function fmtShortDe(dtStr,allDay){
+  if(!dtStr)return "";
+  const dPart=dtStr.slice(0,10),tPart=dtStr.slice(11,16);
+  const m=dPart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const shortD=m?(m[3]+"."+m[2]+"."):dPart;
+  return allDay?shortD:(tPart?shortD+" "+tPart:shortD);
 }
-function toggleEvVisPop(){const _en=(S&&S.profile.lang)==="en";if(typeof evVisTitle!=="undefined")evVisTitle.textContent=_en?"👁️ Event Categories":"👁️ Termin-Kategorien";if(typeof evVisSub!=="undefined")evVisSub.textContent=_en?"Choose which event categories are shown on your home screen:":"Wähle aus, welche Termin-Kategorien auf deiner Startseite angezeigt werden:";renderEvVisList();evVisMod.classList.add("open");}
+function fmtEvRange(e){
+  const sp=fmtShortDe(e.event_dt,e.all_day);
+  if(!e.end_dt)return sp;
+  const ep=fmtShortDe(e.end_dt,e.all_day);
+  return ep&&ep!==sp?(sp+"–"+ep):sp;
+}
+function renderEvPresets(){
+  if(typeof evPresetChips==="undefined")return;
+  const curCal=evList.value||"Allgemein";
+  const allP=(S&&S.event_presets)||[];
+  const listP=allP.filter(p=>(p.list_name||"Allgemein")===curCal);
+  evPresetChips.innerHTML=listP.length?listP.map(p=>
+    '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:14px;font-size:.78rem;font-weight:600;background:'+p.color+'22;color:'+p.color+';border:1px solid '+p.color+'66;cursor:pointer" onclick="applyEvPreset('+p.id+')">' +
+      '<span style="width:8px;height:8px;border-radius:50%;background:'+p.color+'"></span>'+p.title +
+      '<span onclick="event.stopPropagation();delEvPreset('+p.id+')" style="margin-left:3px;opacity:.65;font-size:.72rem" title="Delete">✕</span>' +
+    '</span>'
+  ).join(""):'<span style="font-size:.76rem;color:var(--mut)">Noch keine Vorlagen für diesen Kalender</span>';
+}
+function applyEvPreset(id){
+  const p=((S&&S.event_presets)||[]).find(x=>x.id===id);
+  if(!p)return;
+  evName.value=p.title;
+  evCustomCol.value=p.color||"#3b82f6";
+  evAllDay.checked=Boolean(p.all_day);
+  toggleEvAllDay();
+  if(p.repeat){evRep.value=p.repeat;if(evRep._cselSync)evRep._cselSync();}
+}
+async function saveCurrentAsPreset(){
+  const t=evName.value.trim();
+  if(!t){evName.focus();return;}
+  await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:evList.value||"Allgemein",title:t,color:evCustomCol.value,all_day:evAllDay.checked,repeat:evRep.value})});
+  await load();renderEvPresets();
+}
+async function delEvPreset(id){
+  await fetch("/api/event-presets/"+id,{method:"DELETE"});
+  await load();renderEvPresets();
+}
 function renderEvents(){
   const d=I18N[(S&&S.profile.lang)||"de"]||I18N.de,allEvs=(S&&S.events)||[];
   evBar.style.display=(S&&S.settings.show_events==="0")?"none":"flex";
@@ -804,10 +840,18 @@ function renderEvents(){
   allEvBtn.textContent=d.allEvLabel+" ("+allEvs.length+")";
   const listBar=lists.length?'<div style="display:flex;flex-wrap:wrap;gap:5px;width:100%;margin-bottom:4px"><button type="button" style="padding:3px 9px;font-size:.78rem;'+(activeEvList==="ALL"?'background:var(--acc);color:#fff;border-color:var(--acc)':'')+'" onclick="setEvListFilter(\'ALL\')">'+((S&&S.profile.lang)==="en"?"All":"Alle")+' ('+visEvs.length+')</button>'+lists.map(l=>{const c=evCatColor(l),act=activeEvList===l;return '<button type="button" style="padding:3px 9px;font-size:.78rem;border-left:4px solid '+c+';'+(act?'background:'+c+';color:#fff;border-color:'+c:'')+'" onclick="setEvListFilter(\''+l.replace(/'/g,"\\'")+'\')">'+evListIcon(l)+' '+l+'</button>';}).join("")+'</div>':'';
   const topEvs=evs.slice(0,3);
-  evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{const c=evCatColor(e.list_name||'Allgemein');return '<div class="ev-chip" style="border-left:4px solid '+c+'"><span>'+(e.notified?'🔔':'⏰')+' '+evOwnerBadge(e.profile_id)+' <span style="font-size:.76rem;font-weight:600;color:'+c+'">['+(e.list_name||'Allgemein')+']</span> <b>'+e.title+'</b> ('+fmtEvRange(e)+')</span><span style="cursor:pointer;color:var(--acc)" title="Edit" onclick="openEvMod('+e.id+')">✏️</span><span style="cursor:pointer;color:var(--acc)" title="Snooze +1h" onclick="snoozeEvent('+e.id+',60)">💤</span><span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span></div>';}).join("")+(evs.length>3?'<span style="color:var(--mut);font-size:.82rem;cursor:pointer" onclick="openAllEvMod()">+'+(evs.length-3)+' ...</span>':''):'<span style="color:var(--mut);font-size:.85rem">📅 '+d.noEvents+'</span>');
+  evChips.innerHTML=listBar+(topEvs.length?topEvs.map(e=>{
+    const c=e.color||evCatColor(e.list_name||"Allgemein");
+    return '<div class="ev-chip" style="border-left:4px solid '+c+';background:'+c+'14">' +
+      '<span>'+evOwnerBadge(e.profile_id)+' <b style="color:'+c+'">'+e.title+'</b> <span style="font-size:.82rem;color:var(--mut)">'+fmtEvRange(e)+'</span></span>' +
+      '<span style="cursor:pointer" title="Edit" onclick="openEvMod('+e.id+')">✏️</span>' +
+      '<span style="cursor:pointer;color:var(--acc)" title="Snooze +1h" onclick="snoozeEvent('+e.id+',60)">💤</span>' +
+      '<span style="cursor:pointer;color:#ef4444" onclick="delEvent('+e.id+')">✕</span>' +
+    '</div>';
+  }).join("")+(evs.length>3?'<span style="color:var(--mut);font-size:.82rem;cursor:pointer" onclick="openAllEvMod()">+'+(evs.length-3)+' ...</span>':''):'<span style="color:var(--mut);font-size:.85rem">📅 '+d.noEvents+'</span>');
   if(typeof allEvList!=="undefined"){
     allEvList.innerHTML=allEvs.length?allEvs.map(e=>{
-      const c=evCatColor(e.list_name||"Allgemein");
+      const c=e.color||evCatColor(e.list_name||"Allgemein");
       return '<div class="urow" style="border-left:4px solid '+c+';padding:8px 10px;gap:10px;align-items:center">' +
         '<div style="flex:1;min-width:0">' +
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
@@ -849,7 +893,7 @@ function fillEvCatSelect(sel){const cats=(S&&S.event_lists&&S.event_lists.length
     const l=document.createElement("div");l.className="csel-list";document.body.appendChild(l);
     evList.parentNode.insertBefore(w,evList);w.appendChild(evList);w.appendChild(b);evList.style.display="none";evList.dataset.csel="1";
     evList._cselSync=()=>{const c=evCatColor(evList.value);b.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:'+c+'"></span><b style="color:'+c+'">'+evList.value+'</b></span><span>▾</span>';};
-    b.onclick=e=>{e.stopPropagation();const op=l.classList.contains("open");document.querySelectorAll(".csel-list.open").forEach(x=>x.classList.remove("open"));if(op)return;l.innerHTML="";[...evList.options].forEach((o,i)=>{const col=o.dataset.col||"#3b82f6";const it=document.createElement("div");it.className="csel-item"+(i===evList.selectedIndex?" act":"");it.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:'+col+'"></span><span style="color:'+col+';font-weight:600">'+o.textContent+'</span></span>';it.onclick=ev=>{ev.stopPropagation();evList.selectedIndex=i;evList._cselSync();updEvCatDot();l.classList.remove("open");};l.appendChild(it);});const r=b.getBoundingClientRect();l.style.left=r.left+"px";l.style.top=(r.bottom+4)+"px";l.style.minWidth=r.width+"px";l.classList.add("open");};
+    b.onclick=e=>{e.stopPropagation();const op=l.classList.contains("open");document.querySelectorAll(".csel-list.open").forEach(x=>x.classList.remove("open"));if(op)return;l.innerHTML="";[...evList.options].forEach((o,i)=>{const col=o.dataset.col||"#3b82f6";const it=document.createElement("div");it.className="csel-item"+(i===evList.selectedIndex?" act":"");it.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:'+col+'"></span><span style="color:'+col+';font-weight:600">'+o.textContent+'</span></span>';it.onclick=ev=>{ev.stopPropagation();evList.selectedIndex=i;evList._cselSync();updEvCatDot();if(typeof evCustomCol!=="undefined")evCustomCol.value=evCatColor(evList.value);renderEvPresets();l.classList.remove("open");};l.appendChild(it);});const r=b.getBoundingClientRect();l.style.left=r.left+"px";l.style.top=(r.bottom+4)+"px";l.style.minWidth=r.width+"px";l.classList.add("open");};
   }
   if(evList._cselSync)evList._cselSync();
 }
@@ -872,14 +916,14 @@ function openEvMod(editId=null){
     evRep.value=ev.repeat||"none";
     evNtfy.checked=Boolean(ev.notify_ntfy);
     toggleEvAllDay();toggleEvEnd();
-    fillEvCatSelect(ev.list_name||"Allgemein");
+    fillEvCatSelect(ev.list_name||"Allgemein");if(typeof evCustomCol!=="undefined")evCustomCol.value=ev.color||evCatColor(ev.list_name||"Allgemein");renderEvPresets();
   }else{
     const now=new Date(Date.now()+3600000);
     evStartD.value=isoToDeDate(now.toISOString().slice(0,10));evStartT.value=now.toTimeString().slice(0,5);
     evEndD.value="";evEndT.value="";evAllDay.checked=false;evHasEnd.checked=false;evRep.value="none";evNtfy.checked=true;
     toggleEvAllDay();toggleEvEnd();
     evName.value="";
-    fillEvCatSelect((typeof activeEvList!=="undefined"&&activeEvList!=="ALL")?activeEvList:"Allgemein");
+    const _defCal=(typeof activeEvList!=="undefined"&&activeEvList!=="ALL")?activeEvList:"Allgemein";fillEvCatSelect(_defCal);if(typeof evCustomCol!=="undefined")evCustomCol.value=evCatColor(_defCal);renderEvPresets();
   }
   if(typeof evScope!=="undefined"&&S&&S.profiles){
     const targetPid=ev?(ev.profile_id||0):S.profile.id;
@@ -889,8 +933,8 @@ function openEvMod(editId=null){
   if(evRep._cselSync)evRep._cselSync();
   const _en=(S&&S.profile.lang)==="en";
   if(typeof lblEvScope!=="undefined")lblEvScope.textContent=_en?"👥 Applies to":"👥 Gilt für";
-  if(typeof lblEvCat!=="undefined")lblEvCat.textContent=_en?"🏷️ Category":"🏷️ Kategorie";
-  if(typeof newEvCatName!=="undefined")newEvCatName.placeholder=_en?"Category name...":"Kategoriename...";
+  if(typeof lblEvCat!=="undefined")lblEvCat.textContent=_en?"📅 Calendar":"📅 Kalender";
+  if(typeof newEvCatName!=="undefined")newEvCatName.placeholder=_en?"Calendar name...":"Kalendername...";
   if(typeof lblEvAllDay!=="undefined")lblEvAllDay.textContent=_en?"All Day":"Ganztägig";
   if(typeof lblEvRange!=="undefined")lblEvRange.textContent=_en?"Date Range (Until)":"Zeitraum (Bis)";
   if(typeof lblEvStart!=="undefined")lblEvStart.textContent=_en?"🟢 Start (Keyboard DD.MM.YYYY / HH:MM or Calendar)":"🟢 Beginn (Tastatur TT.MM.JJJJ / HH:MM oder Kalender)";
@@ -906,7 +950,7 @@ async function addEvent(){
   const ad=evAllDay.checked,st=ad?"00:00":((evStartT.value.trim().length===5)?evStartT.value.trim():"09:00");
   let endDt="";
   if(evHasEnd.checked){const ed=deToIsoDate(evEndD.value.trim())||sd,et=ad?"23:59":((evEndT.value.trim().length===5)?evEndT.value.trim():st);endDt=ed+"T"+et;}
-  const payload={title:evName.value,event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein"};
+  const payload={title:evName.value,event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein",color:typeof evCustomCol!=="undefined"?evCustomCol.value:""};
   const eid=evEditId.value;
   if(eid){await fetch("/api/events/"+eid,{method:"PUT",body:JSON.stringify(payload)});}
   else{await fetch("/api/events",{method:"POST",body:JSON.stringify(payload)});}

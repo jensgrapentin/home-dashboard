@@ -86,6 +86,20 @@ def init_db():
     if "list_name" not in ecols: c.execute("ALTER TABLE events ADD COLUMN list_name TEXT DEFAULT 'Allgemein'")
     if "end_dt" not in ecols: c.execute("ALTER TABLE events ADD COLUMN end_dt TEXT DEFAULT ''")
     if "all_day" not in ecols: c.execute("ALTER TABLE events ADD COLUMN all_day INTEGER DEFAULT 0")
+    if "color" not in ecols: c.execute("ALTER TABLE events ADD COLUMN color TEXT DEFAULT ''")
+    c.execute("CREATE TABLE IF NOT EXISTS event_presets (id INTEGER PRIMARY KEY AUTOINCREMENT, list_name TEXT DEFAULT 'Allgemein', title TEXT NOT NULL, color TEXT DEFAULT '#3b82f6', all_day INTEGER DEFAULT 1, repeat TEXT DEFAULT 'none')")
+    if c.execute("SELECT COUNT(*) FROM event_presets").fetchone()[0] == 0:
+        c.executemany("INSERT INTO event_presets (list_name, title, color, all_day, repeat) VALUES (?, ?, ?, ?, ?)", [
+            ("Dienstplan", "Dienst 24", "#8b5cf6", 1, "none"),
+            ("Dienstplan", "Freischicht", "#10b981", 1, "none"),
+            ("Dienstplan", "Urlaub", "#0ea5e9", 1, "none"),
+            ("Dienstplan", "Krank", "#f97316", 1, "none"),
+            ("Dienstplan", "Lehrgang", "#eab308", 1, "none"),
+            ("Müllplan", "Restmüll", "#64748b", 1, "biweekly"),
+            ("Müllplan", "Gelber Sack", "#eab308", 1, "biweekly"),
+            ("Müllplan", "Papiertonne", "#3b82f6", 1, "monthly"),
+            ("Müllplan", "Biotonne", "#22c55e", 1, "biweekly")
+        ])
     c.execute("CREATE TABLE IF NOT EXISTS event_lists (name TEXT PRIMARY KEY, color TEXT DEFAULT '#3b82f6')")
     if c.execute("SELECT COUNT(*) FROM event_lists").fetchone()[0] == 0:
         c.executemany("INSERT INTO event_lists (name, color) VALUES (?, ?)", [
@@ -430,9 +444,21 @@ def get_state(profile_id: int = 1):
         if it["category"] not in cats: cats.append(it["category"])
     events = [dict(r) for r in c.execute("SELECT * FROM events WHERE profile_id IN (0, ?) ORDER BY event_dt ASC", (prof["id"],)).fetchall()]
     event_lists = [dict(r) for r in c.execute("SELECT * FROM event_lists ORDER BY rowid").fetchall()]
+    event_presets = [dict(r) for r in c.execute("SELECT * FROM event_presets ORDER BY id").fetchall()]
     sets = {r["key"]: r["value"] for r in c.execute("SELECT * FROM settings").fetchall()}
     c.close()
-    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "event_lists": event_lists, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
+    return {"profiles": profiles, "profile": prof, "items": items, "categories": cats, "events": events, "event_lists": event_lists, "event_presets": event_presets, "settings": sets, "status": STATUS_CACHE, "host_ip": get_host_ip()}
+
+@app.post("/api/event-presets")
+async def add_event_preset(req: Request):
+    d = await req.json(); c = db()
+    c.execute("INSERT INTO event_presets (list_name, title, color, all_day, repeat) VALUES (?, ?, ?, ?, ?)",
+              ((d.get("list_name") or "Allgemein").strip(), d["title"].strip(), d.get("color") or "#3b82f6", 1 if d.get("all_day", True) else 0, d.get("repeat") or "none"))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.delete("/api/event-presets/{pid}")
+def del_event_preset(pid: int):
+    c = db(); c.execute("DELETE FROM event_presets WHERE id=?", (pid,)); c.commit(); c.close(); return {"ok": True}
 
 @app.post("/api/event-lists")
 async def save_event_list(req: Request):
@@ -467,8 +493,8 @@ async def add_event(req: Request):
     d = await req.json(); c = db()
     ln = (d.get("list_name") or "Allgemein").strip() or "Allgemein"
     c.execute("INSERT OR IGNORE INTO event_lists (name, color) VALUES (?, ?)", (ln, "#3b82f6"))
-    c.execute("INSERT INTO events (title, event_dt, end_dt, all_day, repeat, notify_ntfy, profile_id, list_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln))
+    c.execute("INSERT INTO events (title, event_dt, end_dt, all_day, repeat, notify_ntfy, profile_id, list_name, color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, (d.get("color") or "").strip()))
     c.commit(); c.close(); return {"ok": True}
 
 @app.put("/api/events/{eid}")
@@ -476,8 +502,8 @@ async def update_event(eid: int, req: Request):
     d = await req.json(); c = db()
     ln = (d.get("list_name") or "Allgemein").strip() or "Allgemein"
     c.execute("INSERT OR IGNORE INTO event_lists (name, color) VALUES (?, ?)", (ln, "#3b82f6"))
-    c.execute("UPDATE events SET title=?, event_dt=?, end_dt=?, all_day=?, repeat=?, notify_ntfy=?, profile_id=?, list_name=? WHERE id=?",
-              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, eid))
+    c.execute("UPDATE events SET title=?, event_dt=?, end_dt=?, all_day=?, repeat=?, notify_ntfy=?, profile_id=?, list_name=?, color=? WHERE id=?",
+              (d["title"].strip(), d["event_dt"], (d.get("end_dt") or "").strip(), 1 if d.get("all_day") else 0, d.get("repeat","none"), 1 if d.get("notify_ntfy", True) else 0, int(d.get("profile_id", 0)), ln, (d.get("color") or "").strip(), eid))
     c.commit(); c.close(); return {"ok": True}
 
 @app.delete("/api/events/{eid}")
