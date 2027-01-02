@@ -159,7 +159,7 @@ def get_check_ip() -> str:
 def check_port_sync(port: int) -> bool:
     for target in (get_check_ip(), "127.0.0.1"):
         try:
-            with socket.create_connection((target, port), timeout=1.0):
+            with socket.create_connection((target, port), timeout=0.15):
                 return True
         except Exception:
             continue
