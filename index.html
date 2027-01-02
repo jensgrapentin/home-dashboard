@@ -1586,7 +1586,7 @@ async function finishWizard(){
   if(city){
     setBody.location_name=city;
     try{
-      const g=await(await fetch("https://open-meteo.com"+encodeURIComponent(city))).json();
+      const g=await(await fetch("https://https://open-meteo.com/v1/search?count=1&language=de&name="+encodeURIComponent(city))).json();
       if(g.results&&g.results[0]){setBody.lat=String(g.results[0].latitude);setBody.lon=String(g.results[0].longitude);setBody.location_name=g.results[0].name;}
     }catch(e){}
   }
