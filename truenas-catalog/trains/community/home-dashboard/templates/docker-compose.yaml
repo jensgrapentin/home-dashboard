@@ -1,0 +1,10 @@
+{%- set tpl = ix_lib.base.render.Render(values) -%}
+{%- set c1 = tpl.add_container("home-dashboard", "image") -%}
+{%- do c1.set_user(0, 0) -%}
+{%- do c1.add_port(values.network.web_port, 8080) -%}
+{%- do c1.add_storage("/data", values.storage.data) -%}
+{%- if values.network.mount_docker_sock -%}
+{%- do c1.add_storage("/var/run/docker.sock", {"type": "host_path", "read_only": true, "host_path_config": {"path": "/var/run/docker.sock"}}) -%}
+{%- endif -%}
+{%- do c1.healthcheck.set_test("curl", {"port": 8080, "path": "/api/status"}) -%}
+{{ tpl.render() | tojson }}

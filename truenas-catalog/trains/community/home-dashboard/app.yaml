@@ -1,0 +1,34 @@
+app_version: 1.0.0
+capabilities: []
+categories:
+  - productivity
+description: Lightweight, self-hosted bilingual family and server dashboard with multi-user profiles, Docker auto-discovery, live weather, and calendar/shift planner.
+home: https://github.com/jensgrapentin/home-dashboard
+host_mounts: []
+icon_url: https://https://githubusercontent.com/jensgrapentin/home-dashboard/main/icon.png
+keywords:
+  - dashboard
+  - homelab
+  - bookmarks
+  - calendar
+  - docker
+lib_version: 2.1.0
+lib_version_hash: ""
+maintainers:
+  - email: ""
+    name: jensgrapentin
+    url: https://github.com/jensgrapentin/home-dashboard
+name: home-dashboard
+run_as_context:
+  - description: Home Dashboard runs as root to optionally read Docker container metadata when docker.sock is mounted.
+    gid: 0
+    group_name: root
+    uid: 0
+    user_name: root
+screenshots: []
+sources:
+  - https://github.com/jensgrapentin/home-dashboard
+  - https://ghcr.io/jensgrapentin/home-dashboard
+title: Home Dashboard
+train: community
+version: 1.0.0

@@ -1,0 +1,52 @@
+groups:
+  - name: Home Dashboard Configuration
+    description: Configure network port and optional Docker discovery.
+  - name: Storage Configuration
+    description: Configure persistent storage for SQLite database, icons, and uploads.
+
+portals:
+  web_portal:
+    protocols:
+      - http
+    host:
+      - $node_ip
+    ports:
+      - $variable: network.web_port
+    path: /
+
+questions:
+  - variable: network
+    label: Network Configuration
+    group: Home Dashboard Configuration
+    schema:
+      type: dict
+      attrs:
+        - variable: web_port
+          label: Web Port for Home Dashboard
+          schema:
+            type: int
+            min: 9000
+            max: 65535
+            default: 30080
+            required: true
+        - variable: mount_docker_sock
+          label: Mount Docker Socket (Read-Only) for Auto-Discovery
+          schema:
+            type: boolean
+            default: true
+  - variable: storage
+    label: Storage Configuration
+    group: Storage Configuration
+    schema:
+      type: dict
+      attrs:
+        - variable: data
+          label: Home Dashboard Data Storage
+          schema:
+            type: ix_volume
+            attrs:
+              dataset_name: home_dashboard_data
+            default:
+              type: ix_volume
+              ix_volume_config:
+                dataset_name: home_dashboard_data
