@@ -617,12 +617,6 @@ body.force-mobile #setMod .tabs button {
   <div class="row"><button class="pri" onclick="closeMod('scanMod')">OK</button></div>
 </div></div>
 
-<div class="modal" id="evMod"><div class="mbox" style="width:450px;min-height:auto">
-  <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button onclick="closeMod('evMod')">✕</button></div>
-  <input id="evName" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()">
-  <div class="row"><input type="datetime-local" id="evDt" style="flex:1"><select id="evRep"><option value="none" data-i18n="repNone"></option><option value="daily" data-i18n="repDay"></option><option value="weekly" data-i18n="repWeek"></option><option value="biweekly" data-i18n="repBiweek"></option><option value="monthly" data-i18n="repMonth"></option><option value="yearly" data-i18n="repYear"></option></select><label class="row" style="gap:5px;font-size:.85rem"><input type="checkbox" id="evNtfy" checked> ntfy</label></div>
-  <div class="row"><button onclick="closeMod('evMod')" data-i18n="cancel"></button><button class="pri" onclick="addEvent()" data-i18n="save"></button></div>
-</div></div>
 <script>
 function formatCombo(e){
   if(["Control","Shift","Alt","Meta"].includes(e.key))return "";
