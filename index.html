@@ -1779,7 +1779,7 @@ async function startSetupReset(){
       mb.className = 'max-mod-btn';
       mb.title = 'Maximieren / Wiederherstellen';
       mb.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;pointer-events:none"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="5.5" x2="14" y2="5.5" stroke-width="2.2"/></svg>';
-      mb.style.cssText = 'padding:4px 8px;margin-right:4px';
+      const btnBox='display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;';mb.style.cssText=btnBox;closeBtn.style.cssText+=(closeBtn.style.cssText?';':'')+btnBox;
       mb.onclick = (e) => {
         e.stopPropagation();
         if (box.dataset.isMax === '1') {
