@@ -1868,9 +1868,11 @@ async function mgrDelCal(nm){await fetch("/api/event-lists/"+encodeURIComponent(
 async function mgrAddPreset(){const t=mgrPreTitle.value.trim();if(!t)return;await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:mgrPreCal.value||"Allgemein",title:t,short_code:mgrPreShort.value.trim(),color:mgrPreCol.value,all_day:mgrPreAllDay.checked,repeat:"none"})});mgrPreTitle.value="";mgrPreShort.value="";await load();renderCcMgr();}
 async function mgrDelPre(id){await fetch("/api/event-presets/"+id,{method:"DELETE"});await load();renderCcMgr();}
 function downloadIcsExport(){
-  const evs=(S&&S.events)||[];let ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Home Dashboard//DE\r\n";
-  evs.forEach(e=>{const dt=(e.event_dt||"").replace(/[-:]/g,"");ics+="BEGIN:VEVENT\r\nUID:hd-"+e.id+"@homedashboard\r\nDTSTART:"+dt+"00\r\nSUMMARY:"+(e.short_code?"["+e.short_code+"] ":"")+e.title+"\r\nCATEGORIES:"+(e.list_name||"Allgemein")+"\r\nEND:VEVENT\r\n";});
-  ics+="END:VCALENDAR";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="home-dashboard-kalender.ics";a.click();
+  const evs=(S&&S.events)||[], crlf=String.fromCharCode(13,10);
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Home Dashboard//DE"];
+  evs.forEach(e=>{const dt=(e.event_dt||"").replace(/[-:]/g,"");lines.push("BEGIN:VEVENT","UID:hd-"+e.id+"@homedashboard","DTSTART:"+dt+"00","SUMMARY:"+(e.short_code?"["+e.short_code+"] ":"")+e.title,"CATEGORIES:"+(e.list_name||"Allgemein"),"END:VEVENT");});
+  lines.push("END:VCALENDAR");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join(crlf)],{type:"text/calendar"}));a.download="home-dashboard-kalender.ics";a.click();
 }
 async function importCalJson(inp){
   if(!inp.files.length)return;const data=JSON.parse(await inp.files[0].text());
