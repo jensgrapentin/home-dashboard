@@ -425,7 +425,7 @@ body.force-mobile #setMod .tabs button {
 </div></div>
 <div class="modal" id="calCenterMod"><div class="mbox" style="width:940px;max-width:96vw;max-height:92vh;overflow-y:auto">
   <div class="row drag-hdr" style="justify-content:space-between">
-    <h3 style="margin:0" id="ccTitle">📆 Kalender, Schichtplan &amp; Statistik</h3>
+    <h3 style="margin:0" id="ccTitle">📆 Kalender, Termine &amp; Statistik</h3>
     <button type="button" onclick="closeMod('calCenterMod')">✕</button>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--brd);padding-bottom:8px;margin-bottom:8px">
@@ -1869,6 +1869,25 @@ function renderCalCenter(){
 }
 
 
+function calcEventHoursPerDay(e){
+  if(e.all_day){
+    const sc=(e.short_code||"").trim(), ti=(e.title||"").toLowerCase();
+    if(sc==="24"||ti.includes("24"))return 24;
+    const m=ti.match(/(\d+(?:[.,]\d+)?)\s*(?:h|std)/);
+    if(m)return parseFloat(m[1].replace(",","."))||0;
+    return 0;
+  }
+  if(e.event_dt&&e.end_dt){
+    const t1=new Date(e.event_dt), t2=new Date(e.end_dt);
+    if(!isNaN(t1)&&!isNaN(t2)&&t2>t1){
+      const totalH=(t2-t1)/3600000;
+      const d1=new Date(e.event_dt.slice(0,10)), d2=new Date(e.end_dt.slice(0,10));
+      const days=Math.max(1,Math.round((d2-d1)/86400000)+1);
+      return totalH/days;
+    }
+  }
+  return 0;
+}
 function renderCcStats(){
   const calF=(typeof stCalFilter!=="undefined"&&stCalFilter.value)||"ALL",y=ccRefDate.getFullYear(),m=ccRefDate.getMonth();
   const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -1880,12 +1899,17 @@ function renderCcStats(){
   for(let d=new Date(sDate);d<=eDate;d.setDate(d.getDate()+1)){
     eventsOnDay(isoYmd(d),calF).forEach(e=>{
       const key=(e.short_code?e.short_code+" • ":"")+e.title,c=e.color||evCatColor(e.list_name||"Allgemein");
-      if(!counts[key])counts[key]={days:0,color:c,code:e.short_code||"",title:e.title};
+      if(!counts[key])counts[key]={days:0,hours:0,color:c,code:e.short_code||"",title:e.title};
       counts[key].days++;
+      counts[key].hours+=calcEventHoursPerDay(e);
     });
   }
   const arr=Object.values(counts).sort((a,b)=>b.days-a.days);
-  ccStatGrid.innerHTML=arr.length?arr.map(x=>'<div style="padding:12px;border:1px solid var(--brd);border-left:5px solid '+x.color+';border-radius:10px;background:rgba(128,128,128,.05)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b>'+(x.code?'<span style="padding:1px 6px;border-radius:6px;background:'+x.color+';color:#fff;font-size:.76rem;font-weight:700">'+esc(x.code)+'</span>':'')+'</div><div style="font-size:1.4rem;font-weight:800;color:'+x.color+';margin-top:6px">'+x.days+' Tage</div></div>').join(""):'<span style="color:var(--mut)">Keine Termine in diesem Zeitraum vorhanden.</span>';
+  ccStatGrid.innerHTML=arr.length?arr.map(x=>{
+    const hVal=Math.round(x.hours*10)/10;
+    const hStr=hVal>0?'<div style="font-size:.95rem;font-weight:700;color:var(--txt);margin-top:2px">⏱️ '+String(hVal).replace(".",",")+' Std.</div>':'';
+    return '<div style="padding:12px;border:1px solid var(--brd);border-left:5px solid '+x.color+';border-radius:10px;background:rgba(128,128,128,.05)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b>'+(x.code?'<span style="padding:1px 6px;border-radius:6px;background:'+x.color+';color:#fff;font-size:.76rem;font-weight:700">'+esc(x.code)+'</span>':'')+'</div><div style="font-size:1.4rem;font-weight:800;color:'+x.color+';margin-top:6px">'+x.days+' '+(x.days===1?'Tag':'Tage')+'</div>'+hStr+'</div>';
+  }).join(""):'<span style="color:var(--mut)">Keine Termine in diesem Zeitraum vorhanden.</span>';
 }
 function renderCcMgr(){
   const cats=(S&&S.event_lists)||[];
