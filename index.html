@@ -195,11 +195,12 @@ body.force-mobile #setMod .tabs button {
 
 
 @media print {
-  body * { visibility: hidden !important; }
-  #calCenterMod, #calCenterMod * { visibility: visible !important; }
-  #calCenterMod { position: fixed !important; inset: 0 !important; background: #fff !important; color: #000 !important; }
-  #calCenterMod .mbox { width: 100% !important; max-width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; background: #fff !important; color: #000 !important; }
-  #calCenterMod button, #calCenterMod select, #calCenterMod input { display: none !important; }
+  @page { margin: 10mm; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(#calCenterMod) { display: none !important; }
+  #calCenterMod { position: static !important; display: block !important; background: #fff !important; color: #000 !important; padding: 0 !important; }
+  #calCenterMod .mbox { position: static !important; transform: none !important; width: 100% !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border: none !important; background: #fff !important; color: #000 !important; padding: 0 !important; }
+  #calCenterMod button, #calCenterMod select, #calCenterMod input, #calCenterMod .csel-wrap { display: none !important; }
 }
 
 </style></head><body><div id="bgParticles"></div>
@@ -435,7 +436,7 @@ body.force-mobile #setMod .tabs button {
 <div class="modal" id="calCenterMod"><div class="mbox" style="width:940px;max-width:96vw;max-height:92vh;overflow-y:auto">
   <div class="row drag-hdr" style="justify-content:space-between">
     <h3 style="margin:0" id="ccTitle">📆 Kalender, Termine &amp; Statistik</h3>
-    <div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="window.print()" title="Drucken / PDF">🖨️ Drucken</button><button type="button" onclick="closeMod('calCenterMod')">✕</button></div>
+    <div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="printCalCenter()" title="Drucken / PDF">🖨️ Drucken</button><button type="button" onclick="closeMod('calCenterMod')">✕</button></div>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--brd);padding-bottom:8px;margin-bottom:8px">
     <button type="button" id="ccTabView" class="pri" onclick="switchCcTab('view')">📅 Kalenderansicht</button>
@@ -483,7 +484,7 @@ body.force-mobile #setMod .tabs button {
       <div style="padding:10px;border:1px solid var(--brd);border-radius:10px">
         <b style="display:block;margin-bottom:8px">📅 Kalender anlegen &amp; verwalten</b>
         <div style="display:flex;gap:6px;margin-bottom:8px">
-          <input id="mgrCalName" placeholder="z. B. Dienstplan, Müllplan..." style="flex:1">
+          <input type="hidden" id="mgrCalOld"><input id="mgrCalName" placeholder="z. B. Dienstplan, Müllplan..." style="flex:1">
           <input type="color" id="mgrCalCol" value="#3b82f6" style="width:38px;height:34px;padding:2px">
           <button type="button" class="pri" onclick="mgrAddCal()">+</button>
         </div>
@@ -498,7 +499,7 @@ body.force-mobile #setMod .tabs button {
             <input type="color" id="mgrPreCol" value="#8b5cf6" style="width:38px;height:34px;padding:2px">
           </div>
           <div style="display:flex;gap:6px">
-            <input id="mgrPreTitle" placeholder="Titel (z. B. Dienst 24, Tagdienst)" style="flex:1"><input type="number" id="mgrPreHours" step="0.5" min="0" placeholder="Std." title="Stunden pro Tag (optional)" style="width:68px;text-align:right">
+            <input type="hidden" id="mgrPreEditId"><input id="mgrPreTitle" placeholder="Titel (z. B. Dienst 24, Tagdienst)" style="flex:1"><input type="number" id="mgrPreHours" step="0.5" min="0" placeholder="Std." title="Stunden pro Tag (optional)" style="width:68px;text-align:right">
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:.8rem"><input type="checkbox" id="mgrPreAllDay" checked> Ganzt.</label>
             <button type="button" class="pri" onclick="mgrAddPreset()">+</button>
           </div>
@@ -1972,15 +1973,67 @@ function renderCcStats(){
     return '<div style="padding:12px;border:1px solid var(--brd);border-left:5px solid '+x.color+';border-radius:10px;background:rgba(128,128,128,.05)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b>'+(x.code?'<span style="padding:1px 6px;border-radius:6px;background:'+x.color+';color:#fff;font-size:.76rem;font-weight:700">'+esc(x.code)+'</span>':'')+'</div><div style="font-size:1.4rem;font-weight:800;color:'+x.color+';margin-top:6px">'+x.days+' '+(x.days===1?'Tag':'Tage')+'</div>'+hStr+'</div>';
   }).join(""):'<span style="color:var(--mut)">Keine Termine in diesem Zeitraum vorhanden.</span>';
 }
+function printCalCenter(){
+  const orig=ccTitle.textContent;
+  const calName=(ccTab==="stat"?(stCalFilter.value==="ALL"?"Alle Kalender":stCalFilter.value):(ccCalFilter.value==="ALL"?"Alle Kalender":ccCalFilter.value));
+  const per=(ccTab==="stat"?stPeriodLbl.textContent:ccPeriodLbl.textContent);
+  const sec=(ccTab==="stat"?"📊 Statistik":(ccTab==="mgr"?"⚡ Kalender & Vorlagen":"📅 Kalenderansicht"));
+  ccTitle.textContent=sec+" – "+per+" ("+calName+")";
+  window.print();
+  ccTitle.textContent=orig;
+}
 function renderCcMgr(){
   const cats=(S&&S.event_lists)||[];
-  mgrCalList.innerHTML=cats.map(c=>'<div class="urow" style="padding:5px 8px;border-left:4px solid '+c.color+'"><b>'+esc(c.name)+'</b>'+(c.name!=="Allgemein"?'<button type="button" style="color:#ef4444;padding:2px 7px" onclick="mgrDelCal(&quot;'+c.name.replace(/"/g,'&quot;')+'&quot;)">✕</button>':'')+'</div>').join("");
-  const selCal=(typeof mgrPreCal!=="undefined"&&mgrPreCal.value)||"Allgemein";const pres=((S&&S.event_presets)||[]).filter(p=>(p.list_name||"Allgemein")===selCal);
-  mgrPreList.innerHTML=pres.map(p=>'<div class="urow" style="padding:5px 8px;border-left:4px solid '+p.color+'"><span>'+(p.short_code?'<b style="background:'+p.color+';color:#fff;padding:1px 5px;border-radius:4px;font-size:.74rem;margin-right:5px">'+esc(p.short_code)+'</b>':'')+'<b>'+esc(p.title)+'</b> <span style="font-size:.78rem;color:var(--mut)">('+esc(p.list_name)+')</span></span><button type="button" style="color:#ef4444;padding:2px 7px" onclick="mgrDelPre('+p.id+')">✕</button></div>').join("");
+  mgrCalList.innerHTML=cats.map(c=>
+    '<div class="urow" style="padding:5px 8px;border-left:4px solid '+c.color+'">' +
+      '<b style="color:'+c.color+'">'+esc(c.name)+'</b>' +
+      '<div style="display:flex;gap:4px">' +
+        '<button type="button" style="padding:2px 7px" title="Edit" onclick="mgrEditCal(this.dataset.nm,this.dataset.col)" data-nm="'+esc(c.name)+'" data-col="'+c.color+'">✏️</button>' +
+        (c.name!=="Allgemein"?'<button type="button" style="color:#ef4444;padding:2px 7px" title="Delete" onclick="mgrDelCal(this.dataset.nm)" data-nm="'+esc(c.name)+'">✕</button>':'') +
+      '</div>' +
+    '</div>'
+  ).join("");
+  const selCal=(typeof mgrPreCal!=="undefined"&&mgrPreCal.value)||"Allgemein";
+  const pres=((S&&S.event_presets)||[]).filter(p=>(p.list_name||"Allgemein")===selCal);
+  mgrPreList.innerHTML=pres.length?pres.map(p=>
+    '<div class="urow" style="padding:5px 8px;border-left:4px solid '+p.color+'">' +
+      '<span>'+(p.short_code?'<b style="background:'+p.color+';color:#fff;padding:1px 5px;border-radius:4px;font-size:.74rem;margin-right:5px">'+esc(p.short_code)+'</b>':'')+'<b>'+esc(p.title)+'</b> <span style="font-size:.78rem;color:var(--mut)">'+(p.hours?'('+p.hours+' Std.)':'')+'</span></span>' +
+      '<div style="display:flex;gap:4px">' +
+        '<button type="button" style="padding:2px 7px" title="Edit" onclick="mgrEditPre('+p.id+')">✏️</button>' +
+        '<button type="button" style="color:#ef4444;padding:2px 7px" title="Delete" onclick="mgrDelPre('+p.id+')">✕</button>' +
+      '</div>' +
+    '</div>'
+  ).join(""):'<span style="font-size:.82rem;color:var(--mut)">Noch keine Vorlagen für '+esc(selCal)+'</span>';
 }
-async function mgrAddCal(){const nm=mgrCalName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:mgrCalCol.value})});mgrCalName.value="";await load();renderCcMgr();}
-async function mgrDelCal(nm){await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();renderCcMgr();}
-async function mgrAddPreset(){const t=mgrPreTitle.value.trim();if(!t)return;await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:mgrPreCal.value||"Allgemein",title:t,short_code:mgrPreShort.value.trim(),hours:typeof mgrPreHours!=="undefined"?(parseFloat(mgrPreHours.value)||0):0,color:mgrPreCol.value,all_day:mgrPreAllDay.checked,repeat:"none"})});mgrPreTitle.value="";mgrPreShort.value="";if(typeof mgrPreHours!=="undefined")mgrPreHours.value="";await load();renderCcMgr();}
+function mgrEditCal(nm,col){mgrCalOld.value=nm;mgrCalName.value=nm;mgrCalCol.value=col||"#3b82f6";mgrCalName.focus();}
+async function mgrAddCal(){
+  const nm=mgrCalName.value.trim();if(!nm)return;
+  const old=mgrCalOld.value;
+  if(old){await fetch("/api/event-lists/"+encodeURIComponent(old),{method:"PUT",body:JSON.stringify({name:nm,color:mgrCalCol.value})});}
+  else{await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:mgrCalCol.value})});}
+  mgrCalOld.value="";mgrCalName.value="";await load();openCalCenter("mgr");
+}
+async function mgrDelCal(nm){await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();openCalCenter("mgr");}
+function mgrEditPre(id){
+  const p=((S&&S.event_presets)||[]).find(x=>x.id===id);if(!p)return;
+  mgrPreEditId.value=p.id;
+  mgrPreCal.value=p.list_name||"Allgemein";if(mgrPreCal._cselSync)mgrPreCal._cselSync();
+  mgrPreShort.value=p.short_code||"";
+  mgrPreTitle.value=p.title||"";
+  mgrPreCol.value=p.color||"#3b82f6";
+  if(typeof mgrPreHours!=="undefined")mgrPreHours.value=p.hours||"";
+  mgrPreAllDay.checked=Boolean(p.all_day);
+  mgrPreTitle.focus();
+}
+async function mgrAddPreset(){
+  const t=mgrPreTitle.value.trim();if(!t)return;
+  const payload={list_name:mgrPreCal.value||"Allgemein",title:t,short_code:mgrPreShort.value.trim(),hours:typeof mgrPreHours!=="undefined"?(parseFloat(mgrPreHours.value)||0):0,color:mgrPreCol.value,all_day:mgrPreAllDay.checked,repeat:"none"};
+  const eid=mgrPreEditId.value;
+  if(eid){await fetch("/api/event-presets/"+eid,{method:"PUT",body:JSON.stringify(payload)});}
+  else{await fetch("/api/event-presets",{method:"POST",body:JSON.stringify(payload)});}
+  mgrPreEditId.value="";mgrPreTitle.value="";mgrPreShort.value="";if(typeof mgrPreHours!=="undefined")mgrPreHours.value="";
+  await load();renderCcMgr();
+}
 async function mgrDelPre(id){await fetch("/api/event-presets/"+id,{method:"DELETE"});await load();renderCcMgr();}
 function downloadIcsExport(){
   const evs=(S&&S.events)||[], crlf=String.fromCharCode(13,10);
