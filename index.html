@@ -486,7 +486,7 @@ body.force-mobile #setMod .tabs button {
         <div style="display:flex;gap:6px;margin-bottom:8px">
           <input type="hidden" id="mgrCalOld"><input id="mgrCalName" placeholder="z. B. Dienstplan, Müllplan..." style="flex:1">
           <input type="color" id="mgrCalCol" value="#3b82f6" style="width:38px;height:34px;padding:2px">
-          <button type="button" class="pri" onclick="mgrAddCal()">+</button>
+          <button type="button" id="mgrCalSaveBtn" class="pri" onclick="mgrAddCal()" title="Speichern">+</button><button type="button" id="mgrCalCancelBtn" style="display:none" onclick="mgrCancelCal()" title="Abbrechen">✕</button>
         </div>
         <div id="mgrCalList" style="display:grid;gap:5px"></div>
       </div>
@@ -501,7 +501,7 @@ body.force-mobile #setMod .tabs button {
           <div style="display:flex;gap:6px">
             <input type="hidden" id="mgrPreEditId"><input id="mgrPreTitle" placeholder="Titel (z. B. Dienst 24, Tagdienst)" style="flex:1"><input type="number" id="mgrPreHours" step="0.5" min="0" placeholder="Std." title="Stunden pro Tag (optional)" style="width:68px;text-align:right">
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:.8rem"><input type="checkbox" id="mgrPreAllDay" checked> Ganzt.</label>
-            <button type="button" class="pri" onclick="mgrAddPreset()">+</button>
+            <button type="button" id="mgrPreSaveBtn" class="pri" onclick="mgrAddPreset()" title="Speichern">+</button><button type="button" id="mgrPreCancelBtn" style="display:none" onclick="mgrCancelPre()" title="Abbrechen">✕</button>
           </div>
         </div>
         <div id="mgrPreList" style="display:grid;gap:5px;max-height:260px;overflow-y:auto"></div>
@@ -2005,15 +2005,17 @@ function renderCcMgr(){
     '</div>'
   ).join(""):'<span style="font-size:.82rem;color:var(--mut)">Noch keine Vorlagen für '+esc(selCal)+'</span>';
 }
-function mgrEditCal(nm,col){mgrCalOld.value=nm;mgrCalName.value=nm;mgrCalCol.value=col||"#3b82f6";mgrCalName.focus();}
+function mgrCancelCal(){mgrCalOld.value="";mgrCalName.value="";mgrCalCol.value="#3b82f6";mgrCalSaveBtn.textContent="+";mgrCalCancelBtn.style.display="none";}
+function mgrEditCal(nm,col){mgrCalOld.value=nm;mgrCalName.value=nm;mgrCalCol.value=col||"#3b82f6";mgrCalSaveBtn.textContent="✓";mgrCalCancelBtn.style.display="inline-block";mgrCalName.focus();}
 async function mgrAddCal(){
   const nm=mgrCalName.value.trim();if(!nm)return;
   const old=mgrCalOld.value;
   if(old){await fetch("/api/event-lists/"+encodeURIComponent(old),{method:"PUT",body:JSON.stringify({name:nm,color:mgrCalCol.value})});}
   else{await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:mgrCalCol.value})});}
-  mgrCalOld.value="";mgrCalName.value="";await load();openCalCenter("mgr");
+  mgrCancelCal();await load();openCalCenter("mgr");
 }
 async function mgrDelCal(nm){await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();openCalCenter("mgr");}
+function mgrCancelPre(){mgrPreEditId.value="";mgrPreTitle.value="";mgrPreShort.value="";if(typeof mgrPreHours!=="undefined")mgrPreHours.value="";mgrPreSaveBtn.textContent="+";mgrPreCancelBtn.style.display="none";}
 function mgrEditPre(id){
   const p=((S&&S.event_presets)||[]).find(x=>x.id===id);if(!p)return;
   mgrPreEditId.value=p.id;
@@ -2023,6 +2025,7 @@ function mgrEditPre(id){
   mgrPreCol.value=p.color||"#3b82f6";
   if(typeof mgrPreHours!=="undefined")mgrPreHours.value=p.hours||"";
   mgrPreAllDay.checked=Boolean(p.all_day);
+  mgrPreSaveBtn.textContent="✓";mgrPreCancelBtn.style.display="inline-block";
   mgrPreTitle.focus();
 }
 async function mgrAddPreset(){
@@ -2031,7 +2034,7 @@ async function mgrAddPreset(){
   const eid=mgrPreEditId.value;
   if(eid){await fetch("/api/event-presets/"+eid,{method:"PUT",body:JSON.stringify(payload)});}
   else{await fetch("/api/event-presets",{method:"POST",body:JSON.stringify(payload)});}
-  mgrPreEditId.value="";mgrPreTitle.value="";mgrPreShort.value="";if(typeof mgrPreHours!=="undefined")mgrPreHours.value="";
+  mgrCancelPre();
   await load();renderCcMgr();
 }
 async function mgrDelPre(id){await fetch("/api/event-presets/"+id,{method:"DELETE"});await load();renderCcMgr();}
