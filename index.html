@@ -1198,7 +1198,7 @@ function toggleEdit(){
   render();
 }
 function switchProf(id){localStorage.setItem("hd_pid",id);load()}
-async function addProf(){const n=newUserInp.value.trim();if(!n)return;newUserInp.value="";const r=await(await fetch("/api/profiles",{method:"POST",body:JSON.stringify({name:n})})).json();switchProf(r.id)}
+async function addProf(){const inp=document.getElementById("newUserInp");const n=(inp?inp.value:"").trim();if(!n)return;inp.value="";const res=await fetch("/api/profiles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n})});const r=await res.json();if(r&&r.id){await switchProf(r.id);}else{await load();}}
 async function renProf(id,old){const d=I18N[S.profile.lang]||I18N.de;const n=await uiPrompt(d.renamePrompt,old);if(!n||!n.trim())return;await fetch("/api/profile/"+id,{method:"POST",body:JSON.stringify({name:n.trim()})});load()}
 async function delProf(id){const d=I18N[S.profile.lang]||I18N.de;if(!(await uiConfirm(d.confirmDel)))return;await fetch("/api/profile/"+id,{method:"DELETE"});if(S.profile.id===id)localStorage.setItem("hd_pid",1);load()}
 function openItem(id,cat="Lesezeichen"){manualIco=Boolean(id);const it=id?S.items.find(x=>x.id===id):{id:"",kind:cat==="Lesezeichen"?"bookmark":"app",category:cat,icon:"🔗",name:"",sub:"",url:"",profile_id:(S&&S.profile?S.profile.id:1)};mId.value=it.id;mKind.value=it.kind;mCat.value=it.category;mIco.value=it.icon;mName.value=it.name;mSub.value=it.sub;mUrl.value=it.url;mScope.value=(id&&it.profile_id===0)?"0":"1";updPrev();filterIcons("");itemMod.classList.add("open")}
@@ -2008,7 +2008,7 @@ function printCalCenter(){
   const per=(ccTab==="stat"?stPeriodLbl.textContent:ccPeriodLbl.textContent);
   const sec=(ccTab==="stat"?"📊 Statistik":(ccTab==="mgr"?"⚡ Kalender & Vorlagen":"📅 Kalenderansicht"));
   ccTitle.textContent=sec+" – "+per+" ("+calName+")";
-  window.print();
+  if(window.AndroidPrint&&window.AndroidPrint.print){window.AndroidPrint.print();}else{window.print();}
   ccTitle.textContent=orig;
 }
 function renderCcMgr(){
