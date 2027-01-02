@@ -490,7 +490,7 @@ body.force-mobile #setMod .tabs button {
         <div id="mgrCalList" style="display:grid;gap:5px"></div>
       </div>
       <div style="padding:10px;border:1px solid var(--brd);border-radius:10px">
-        <b style="display:block;margin-bottom:8px">⚡ Schnell-Vorlagen &amp; Kürzel (z. B. 24, U, K, F)</b>
+        <b style="display:block;margin-bottom:8px">⚡ Schnell-Vorlagen &amp; Kürzel</b>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <div style="display:flex;gap:6px">
             <select id="mgrPreCal" style="flex:1"></select>
@@ -541,7 +541,7 @@ body.force-mobile #setMod .tabs button {
       <label class="lbl" style="font-size:.78rem;color:var(--mut)" id="lblEvCat">📅 Kalender</label>
       <div style="display:flex;gap:4px;align-items:center">
         <span id="evCatDot" style="display:none" style="width:14px;height:14px;border-radius:50%;background:#3b82f6;flex-shrink:0;border:1px solid rgba(0,0,0,.2)"></span>
-        <select id="evList" style="flex:1" onchange="updEvCatDot()"></select>
+        <select id="evList" style="flex:1" onchange="updEvCatDot();if(typeof renderEvPresets==='function')renderEvPresets()"></select>
         <button type="button" title="Neuer Kalender / New calendar" style="padding:6px 8px" onclick="openEvCatEdit(false)">➕</button>
         <button type="button" title="Kalender bearbeiten / Edit calendar" style="padding:6px 8px" onclick="openEvCatEdit(true)">✏️</button>
         <button type="button" title="Kalender löschen / Delete calendar" style="padding:6px 8px;color:#ef4444" onclick="delCurEvCat()">🗑️</button>

@@ -486,6 +486,13 @@ async def add_event_preset(req: Request):
               ((d.get("list_name") or "Allgemein").strip(), d["title"].strip(), (d.get("short_code") or "").strip()[:4], d.get("color") or "#3b82f6", 1 if d.get("all_day", True) else 0, d.get("repeat") or "none", float(d.get("hours") or 0)))
     c.commit(); c.close(); return {"ok": True}
 
+@app.put("/api/event-presets/{pid}")
+async def update_event_preset(pid: int, req: Request):
+    d = await req.json(); c = db()
+    c.execute("UPDATE event_presets SET list_name=?, title=?, short_code=?, color=?, all_day=?, repeat=?, hours=? WHERE id=?",
+              ((d.get("list_name") or "Allgemein").strip(), d["title"].strip(), (d.get("short_code") or "").strip()[:4], d.get("color") or "#3b82f6", 1 if d.get("all_day", True) else 0, d.get("repeat") or "none", float(d.get("hours") or 0), pid))
+    c.commit(); c.close(); return {"ok": True}
+
 @app.delete("/api/event-presets/{pid}")
 def del_event_preset(pid: int):
     c = db(); c.execute("DELETE FROM event_presets WHERE id=?", (pid,)); c.commit(); c.close(); return {"ok": True}
