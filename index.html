@@ -436,18 +436,18 @@ body.force-mobile #setMod .tabs button {
 <div class="modal" id="calCenterMod"><div class="mbox" style="width:940px;max-width:96vw;max-height:92vh;overflow-y:auto">
   <div class="row drag-hdr" style="justify-content:space-between">
     <h3 style="margin:0" id="ccTitle">📆 Kalender, Termine &amp; Statistik</h3>
-    <div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="printCalCenter()" title="Drucken / PDF">🖨️ Drucken</button><button type="button" onclick="closeMod('calCenterMod')">✕</button></div>
+    <div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="printCalCenter()" title="Drucken / PDF" id="ccPrintBtn">🖨️ Drucken</button><button type="button" onclick="closeMod('calCenterMod')">✕</button></div>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--brd);padding-bottom:8px;margin-bottom:8px">
-    <button type="button" id="ccTabView" class="pri" onclick="switchCcTab('view')">📅 Kalenderansicht</button>
-    <button type="button" id="ccTabStat" onclick="switchCcTab('stat')">📊 Statistik</button>
-    <button type="button" id="ccTabMgr" onclick="switchCcTab('mgr')">⚡ Kalender &amp; Vorlagen</button>
-    <button type="button" id="ccTabExp" onclick="switchCcTab('exp')">💾 Export &amp; Import</button>
+    <button type="button" id="ccTabView" class="pri" onclick="switchCcTab('view')" id="ccTabViewLbl">📅 Kalenderansicht</button>
+    <button type="button" id="ccTabStat" onclick="switchCcTab('stat')" id="ccTabStatLbl">📊 Statistik</button>
+    <button type="button" id="ccTabMgr" onclick="switchCcTab('mgr')" id="ccTabMgrLbl">⚡ Kalender &amp; Vorlagen</button>
+    <button type="button" id="ccTabExp" onclick="switchCcTab('exp')" id="ccTabExpLbl">💾 Export &amp; Import</button>
   </div>
   <div id="ccPaneView">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
       <div style="display:flex;gap:4px">
-        <button type="button" id="ccModeL" onclick="setCcMode('list')">📋 Liste</button>
+        <button type="button" id="ccModeL" onclick="setCcMode('list')" id="ccModeL">📋 Liste</button>
         <button type="button" id="ccModeW" onclick="setCcMode('week')">Woche</button>
         <button type="button" id="ccModeM" class="pri" onclick="setCcMode('month')">Monat</button>
         <button type="button" id="ccModeY" onclick="setCcMode('year')">Jahr</button>
@@ -456,7 +456,7 @@ body.force-mobile #setMod .tabs button {
         <button type="button" onclick="navCc(-1)">◀</button>
         <b id="ccPeriodLbl" style="min-width:160px;text-align:center"></b>
         <button type="button" onclick="navCc(1)">▶</button>
-        <button type="button" onclick="ccRefDate=new Date();renderCalCenter()">Heute</button>
+        <button type="button" onclick="ccRefDate=new Date();renderCalCenter()" id="ccTodayBtn">Heute</button>
       </div>
       <select id="ccCalFilter" onchange="renderCalCenter()" style="min-width:150px"></select>
     </div>
@@ -482,7 +482,7 @@ body.force-mobile #setMod .tabs button {
   <div id="ccPaneMgr" style="display:none">
     <div class="g2" style="gap:14px">
       <div style="padding:10px;border:1px solid var(--brd);border-radius:10px">
-        <b style="display:block;margin-bottom:8px">📅 Kalender anlegen &amp; verwalten</b>
+        <b style="display:block;margin-bottom:8px" id="mgrCalHdr">📅 Kalender anlegen &amp; verwalten</b>
         <div style="display:flex;gap:6px;margin-bottom:8px">
           <input type="hidden" id="mgrCalOld"><input id="mgrCalName" placeholder="z. B. Dienstplan, Müllplan..." style="flex:1">
           <input type="color" id="mgrCalCol" value="#3b82f6" style="width:38px;height:34px;padding:2px">
@@ -491,7 +491,7 @@ body.force-mobile #setMod .tabs button {
         <div id="mgrCalList" style="display:grid;gap:5px"></div>
       </div>
       <div style="padding:10px;border:1px solid var(--brd);border-radius:10px">
-        <b style="display:block;margin-bottom:8px">⚡ Schnell-Vorlagen &amp; Kürzel</b>
+        <b style="display:block;margin-bottom:8px" id="mgrPreHdr">⚡ Schnell-Vorlagen &amp; Kürzel</b>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <div style="display:flex;gap:6px">
             <select id="mgrPreCal" onchange="renderCcMgr()" style="flex:1"></select>
@@ -511,16 +511,16 @@ body.force-mobile #setMod .tabs button {
   <div id="ccPaneExp" style="display:none">
     <div style="display:grid;gap:12px;padding:8px 0">
       <div style="padding:12px;border:1px solid var(--brd);border-radius:10px">
-        <b>📤 Kalender, Vorlagen &amp; Termine sichern</b>
-        <p style="font-size:.84rem;color:var(--mut);margin:4px 0 10px">Exportiere alle Kalender, Vorlagen und Termine als JSON-Backup oder als Standard-.ics-Kalenderdatei.</p>
+        <b id="expSec1Hdr">📤 Kalender, Vorlagen &amp; Termine sichern</b>
+        <p style="font-size:.84rem;color:var(--mut);margin:4px 0 10px" id="expSec1Desc">Exportiere alle Kalender, Vorlagen und Termine als JSON-Backup oder als Standard-.ics-Kalenderdatei.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <a class="btn pri" href="/api/calendar/export" style="text-decoration:none;padding:8px 14px;border-radius:8px;background:var(--acc);color:#fff">💾 JSON-Sicherung herunterladen</a>
-          <button type="button" onclick="downloadIcsExport()">📅 Als .ics Kalenderdatei exportieren</button>
+          <a class="btn pri" href="/api/calendar/export" style="text-decoration:none;padding:8px 14px;border-radius:8px;background:var(--acc);color:#fff" id="expJsonBtn">💾 JSON-Sicherung herunterladen</a>
+          <button type="button" onclick="downloadIcsExport()" id="expIcsBtn">📅 Als .ics Kalenderdatei exportieren</button>
         </div>
       </div>
       <div style="padding:12px;border:1px solid var(--brd);border-radius:10px">
-        <b>📥 JSON-Sicherung wiederherstellen / importieren</b>
-        <p style="font-size:.84rem;color:var(--mut);margin:4px 0 10px">Importiert Kalender, Vorlagen und Termine aus einer zuvor gespeicherten JSON-Datei.</p>
+        <b id="expSec2Hdr">📥 JSON-Sicherung wiederherstellen / importieren</b>
+        <p style="font-size:.84rem;color:var(--mut);margin:4px 0 10px" id="expSec2Desc">Importiert Kalender, Vorlagen und Termine aus einer zuvor gespeicherten JSON-Datei.</p>
         <input type="file" accept=".json" onchange="importCalJson(this)">
       </div>
     </div>
@@ -551,10 +551,10 @@ body.force-mobile #setMod .tabs button {
   </div>
   <div id="evPresetBar" style="display:grid;gap:6px;padding:8px;border:1px solid var(--brd);border-radius:8px;background:rgba(128,128,128,.05)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-      <span id="lblEvPresets" style="font-size:.78rem;color:var(--mut);font-weight:600">⚡ Schnell-Vorlagen</span>
+      <span id="lblEvPresets" style="font-size:.78rem;color:var(--mut);font-weight:600" id="lblEvPresets">⚡ Schnell-Vorlagen</span>
       <div style="display:flex;align-items:center;gap:6px">
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:.76rem;color:var(--mut);cursor:pointer"><span id="lblEvCol">Farbe:</span><input type="color" id="evCustomCol" value="#3b82f6" style="width:26px;height:22px;padding:1px;border:none;cursor:pointer"></label>
-        <button type="button" style="padding:2px 7px;font-size:.75rem" onclick="saveCurrentAsPreset()" title="Aktuellen Titel & Farbe als Vorlage speichern">+ Vorlage</button>
+        <button type="button" style="padding:2px 7px;font-size:.75rem" onclick="saveCurrentAsPreset()" title="Aktuellen Titel & Farbe als Vorlage speichern" id="btnSavePreset">+ Vorlage</button>
       </div>
     </div>
     <div id="evPresetChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
@@ -840,7 +840,42 @@ async function uploadMedia(kind,pid,inp){if(!inp.files.length)return;const fd=ne
 function openAvPicker(pid){avPicker.style.display="grid";avPicker.innerHTML=AV_EMOJIS.map(e=>'<div class="icobtn" style="font-size:1.3rem" onclick="setAvEmoji('+pid+',\''+e+'\')">'+e+'</div>').join("")}
 async function setAvEmoji(pid,e){avPicker.style.display="none";await fetch("/api/profile/"+pid,{method:"POST",body:JSON.stringify({avatar:e})});load()}
 function applySize(sz){document.body.className=(document.body.classList.contains("has-bg")?"has-bg ":"")+"size-"+(sz||"md")}
-function applyLang(l){renderHelpGuide();const d=I18N[l]||I18N.de;document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=d[e.dataset.i18n]||"");document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=d[e.dataset.ph]||"");q.placeholder=d.search;if(lastW)renderWeather(lastW)}
+function applyCalI18n(){
+  const en=(S&&S.profile&&S.profile.lang)==="en";
+  if(typeof openCalCenterBtn!=="undefined")openCalCenterBtn.textContent=en?"📆 Calendar":"📆 Kalender";
+  if(typeof ccTitle!=="undefined")ccTitle.textContent=en?"📆 Calendar, Events & Statistics":"📆 Kalender, Termine & Statistik";
+  if(typeof ccPrintBtn!=="undefined")ccPrintBtn.textContent=en?"🖨️ Print":"🖨️ Drucken";
+  if(typeof ccTabViewLbl!=="undefined")ccTabViewLbl.textContent=en?"📅 Calendar View":"📅 Kalenderansicht";
+  if(typeof ccTabStatLbl!=="undefined")ccTabStatLbl.textContent=en?"📊 Statistics":"📊 Statistik";
+  if(typeof ccTabMgrLbl!=="undefined")ccTabMgrLbl.textContent=en?"⚡ Calendars & Presets":"⚡ Kalender & Vorlagen";
+  if(typeof ccTabExpLbl!=="undefined")ccTabExpLbl.textContent=en?"💾 Export & Import":"💾 Export & Import";
+  if(typeof ccModeL!=="undefined")ccModeL.textContent=en?"📋 List":"📋 Liste";
+  if(typeof ccModeW!=="undefined")ccModeW.textContent=en?"Week":"Woche";
+  if(typeof ccModeM!=="undefined")ccModeM.textContent=en?"Month":"Monat";
+  if(typeof ccModeY!=="undefined")ccModeY.textContent=en?"Year":"Jahr";
+  if(typeof stModeW!=="undefined")stModeW.textContent=en?"Week":"Woche";
+  if(typeof stModeM!=="undefined")stModeM.textContent=en?"Month":"Monat";
+  if(typeof stModeY!=="undefined")stModeY.textContent=en?"Year":"Jahr";
+  if(typeof ccTodayBtn!=="undefined")ccTodayBtn.textContent=en?"Today":"Heute";
+  if(typeof mgrCalHdr!=="undefined")mgrCalHdr.textContent=en?"📅 Create & Manage Calendars":"📅 Kalender anlegen & verwalten";
+  if(typeof mgrPreHdr!=="undefined")mgrPreHdr.textContent=en?"⚡ Quick Presets & Short Codes":"⚡ Schnell-Vorlagen & Kürzel";
+  if(typeof mgrCalName!=="undefined")mgrCalName.placeholder=en?"e.g. Shift Plan, Trash...":"z. B. Dienstplan, Müllplan...";
+  if(typeof mgrPreShort!=="undefined")mgrPreShort.placeholder=en?"Code":"Kürzel";
+  if(typeof mgrPreTitle!=="undefined")mgrPreTitle.placeholder=en?"Title (e.g. 24h Shift, Vacation)":"Titel (z. B. Dienst 24, Tagdienst)";
+  if(typeof mgrPreHours!=="undefined")mgrPreHours.placeholder=en?"Hrs":"Std.";
+  if(typeof expSec1Hdr!=="undefined")expSec1Hdr.textContent=en?"📤 Backup Calendars, Presets & Events":"📤 Kalender, Vorlagen & Termine sichern";
+  if(typeof expSec1Desc!=="undefined")expSec1Desc.textContent=en?"Export all calendars, presets, and events as a JSON backup or standard .ics calendar file.":"Exportiere alle Kalender, Vorlagen und Termine als JSON-Backup oder als Standard-.ics-Kalenderdatei.";
+  if(typeof expJsonBtn!=="undefined")expJsonBtn.textContent=en?"💾 Download JSON Backup":"💾 JSON-Sicherung herunterladen";
+  if(typeof expIcsBtn!=="undefined")expIcsBtn.textContent=en?"📅 Export as .ics Calendar":"📅 Als .ics Kalenderdatei exportieren";
+  if(typeof expSec2Hdr!=="undefined")expSec2Hdr.textContent=en?"📥 Restore / Import JSON Backup":"📥 JSON-Sicherung wiederherstellen / importieren";
+  if(typeof expSec2Desc!=="undefined")expSec2Desc.textContent=en?"Imports calendars, presets, and events from a previously saved JSON file.":"Importiert Kalender, Vorlagen und Termine aus einer zuvor gespeicherten JSON-Datei.";
+  if(typeof evShort!=="undefined")evShort.placeholder=en?"Code (24, V, S)":"Kürzel (24, U)";
+  if(typeof evHours!=="undefined")evHours.placeholder=en?"Hrs":"Std.";
+  if(typeof lblEvPresets!=="undefined")lblEvPresets.textContent=en?"⚡ Quick Presets":"⚡ Schnell-Vorlagen";
+  if(typeof lblEvCol!=="undefined")lblEvCol.textContent=en?"Color:":"Farbe:";
+  if(typeof btnSavePreset!=="undefined")btnSavePreset.textContent=en?"+ Preset":"+ Vorlage";
+}
+function applyLang(l){applyCalI18n();renderHelpGuide();const d=I18N[l]||I18N.de;document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=d[e.dataset.i18n]||"");document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=d[e.dataset.ph]||"");q.placeholder=d.search;if(lastW)renderWeather(lastW)}
 function resolveUrl(u){u=(u||"").trim();if(!u)return "http://"+getHost();if(u.startsWith(":"))return "http://"+getHost()+u;if(u.startsWith("https://:"))return "https://"+getHost()+u.slice(8);if(!u.startsWith("http://")&&!u.startsWith("https://"))return(/^(127\.|192\.168\.|10\.|172\.|localhost)/.test(u)?"http://":"https://")+u;return u}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 function applyStateObj(){
@@ -1077,7 +1112,7 @@ function openEvMod(editId=null){
   if(typeof calBtnCancel!=="undefined")calBtnCancel.textContent=_en?"Cancel":"Abbrechen";
   if(typeof calBtnOk!=="undefined")calBtnOk.textContent=_en?"✓ Apply":"✓ Übernehmen";
   if(_evH)_evH.textContent=ev?(_en?"✏️ Edit Event":"✏️ Termin bearbeiten"):(I18N[(S&&S.profile.lang)||"de"]||I18N.de).evTitle;
-  evMod.classList.add("open");setTimeout(()=>evName.focus(),50);
+  applyCalI18n();evMod.classList.add("open");setTimeout(()=>evName.focus(),50);
 }
 async function addEvent(){
   const sd=deToIsoDate(evStartD.value.trim());if(!evName.value.trim()||!sd){evStartD.focus();return;}
@@ -1793,11 +1828,11 @@ async function startSetupReset(){
 let ccTab="view", ccMode="month", stMode="month", ccRefDate=new Date();
 function openCalCenter(tab="view"){
   ccTab=tab;const cats=(S&&S.event_lists)||[];
-  const opts='<option value="ALL">🌐 Alle Kalender</option>'+cats.map(c=>'<option value="'+c.name+'">'+c.name+'</option>').join('');
+  const opts='<option value="ALL">'+((S&&S.profile&&S.profile.lang)==="en"?"🌐 All Calendars":"🌐 Alle Kalender")+'</option>'+cats.map(c=>'<option value="'+c.name+'">'+c.name+'</option>').join('');
   if(typeof ccCalFilter!=="undefined")ccCalFilter.innerHTML=opts;
   if(typeof stCalFilter!=="undefined")stCalFilter.innerHTML=opts;
   if(typeof mgrPreCal!=="undefined")mgrPreCal.innerHTML=cats.map(c=>'<option value="'+c.name+'">'+c.name+'</option>').join('');
-  switchCcTab(tab);calCenterMod.classList.add("open");
+  switchCcTab(tab);applyCalI18n();calCenterMod.classList.add("open");
 }
 function switchCcTab(t){
   ccTab=t;["view","stat","mgr","exp"].forEach(k=>{const p=document.getElementById("ccPane"+k[0].toUpperCase()+k.slice(1)),b=document.getElementById("ccTab"+k[0].toUpperCase()+k.slice(1));if(p)p.style.display=(k===t)?"block":"none";if(b)b.className=(k===t)?"pri":"";});
@@ -1843,7 +1878,7 @@ function eventsOnDay(ymd,calF){
 function openNewEvOnDate(ymd){closeMod("calCenterMod");openEvMod();evStartD.value=isoToDeDate(ymd);evAllDay.checked=true;toggleEvAllDay();}
 function renderCalCenter(){
   const calF=(typeof ccCalFilter!=="undefined"&&ccCalFilter.value)||"ALL",y=ccRefDate.getFullYear(),m=ccRefDate.getMonth(),today=isoYmd(new Date());
-  const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],wdays=["Mo","Di","Mi","Do","Fr","Sa","So"];
+  const _en=(S&&S.profile&&S.profile.lang)==="en";const months=_en?["January","February","March","April","May","June","July","August","September","October","November","December"]:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],wdays=_en?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:["Mo","Di","Mi","Do","Fr","Sa","So"];
   if(ccMode==="list"){
     const evs=((S&&S.events)||[]).filter(e=>calF==="ALL"||(e.list_name||"Allgemein")===calF);
     ccPeriodLbl.textContent=(calF==="ALL"?"Alle Termine":calF)+" ("+evs.length+")";
@@ -1900,7 +1935,7 @@ function renderCalCenter(){
     }
     ccGridWrap.innerHTML=html+'</div>';
   } else {
-    ccPeriodLbl.textContent="Jahr "+y;let html='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px">';
+    ccPeriodLbl.textContent=(_en?"Year ":"Jahr ")+y;let html='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px">';
     for(let mo=0;mo<12;mo++){
       const first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
       html+='<div style="padding:6px;border:1px solid var(--brd);border-radius:8px"><b style="font-size:.8rem;display:block;margin-bottom:4px">'+months[mo]+'</b><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:.68rem;text-align:center">';
@@ -1935,11 +1970,11 @@ function calcEventHoursPerDay(e){
 }
 function renderCcStats(){
   const calF=(typeof stCalFilter!=="undefined"&&stCalFilter.value)||"ALL",y=ccRefDate.getFullYear(),m=ccRefDate.getMonth();
-  const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  const _en=(S&&S.profile&&S.profile.lang)==="en";const months=_en?["January","February","March","April","May","June","July","August","September","October","November","December"]:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
   let sDate,eDate;
   if(stMode==="week"){sDate=new Date(y,m,ccRefDate.getDate()-((ccRefDate.getDay()+6)%7));eDate=new Date(sDate.getFullYear(),sDate.getMonth(),sDate.getDate()+6);stPeriodLbl.textContent=isoToDeDate(isoYmd(sDate)).slice(0,6)+" – "+isoToDeDate(isoYmd(eDate));}
   else if(stMode==="month"){sDate=new Date(y,m,1);eDate=new Date(y,m+1,0);stPeriodLbl.textContent=months[m]+" "+y;}
-  else{sDate=new Date(y,0,1);eDate=new Date(y,11,31);stPeriodLbl.textContent="Jahr "+y;}
+  else{sDate=new Date(y,0,1);eDate=new Date(y,11,31);stPeriodLbl.textContent=(_en?"Year ":"Jahr ")+y;}
   const counts={};
   for(let d=new Date(sDate);d<=eDate;d.setDate(d.getDate()+1)){
     eventsOnDay(isoYmd(d),calF).forEach(e=>{
@@ -1955,23 +1990,23 @@ function renderCcStats(){
   const targetKey="hd_soll_"+stMode;
   const savedTarget=parseFloat(localStorage.getItem(targetKey)||"0")||0;
   const diffH=Math.round((totHours-savedTarget)*10)/10;
-  const diffBadge=savedTarget>0?'<span style="padding:3px 8px;border-radius:6px;font-weight:700;background:'+(diffH>=0?'#10b98122':'#ef444422')+';color:'+(diffH>=0?'#10b981':'#ef4444')+'">'+(diffH>=0?'+':'')+String(diffH).replace(".",",")+' Std. Differenz</span>':'';
+  const diffBadge=savedTarget>0?'<span style="padding:3px 8px;border-radius:6px;font-weight:700;background:'+(diffH>=0?'#10b98122':'#ef444422')+';color:'+(diffH>=0?'#10b981':'#ef4444')+'">'+(diffH>=0?'+':'')+String(diffH).replace(".",",")+' '+(_en?"hrs diff.":"Std. Differenz")+'</span>':'';
   if(typeof ccStatSummary!=="undefined"){
     ccStatSummary.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">' +
-      '<div><span style="font-size:.78rem;color:var(--mut)">Gesamt-Tage:</span> <b>'+totDays+'</b></div>' +
-      '<div><span style="font-size:.78rem;color:var(--mut)">Gesamt-Stunden:</span> <b>'+String(totHours).replace(".",",")+' Std.</b></div>' +
+      '<div><span style="font-size:.78rem;color:var(--mut)">'+(_en?"Total Days:":"Gesamt-Tage:")+'</span> <b>'+totDays+'</b></div>' +
+      '<div><span style="font-size:.78rem;color:var(--mut)">'+(_en?"Total Hours:":"Gesamt-Stunden:")+'</span> <b>'+String(totHours).replace(".",",")+' Std.</b></div>' +
       diffBadge +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:6px">' +
-      '<label style="font-size:.8rem;color:var(--mut)">Soll-Std.:</label>' +
+      '<label style="font-size:.8rem;color:var(--mut)">'+(_en?"Target Hrs.:":"Soll-Std.:")+'</label>' +
       '<input type="number" step="0.5" value="'+(savedTarget||"")+'" placeholder="z. B. 160" onchange="localStorage.setItem(\''+targetKey+'\',this.value);renderCcStats()" style="width:90px;padding:4px 8px;text-align:right">' +
     '</div>';
   }
   ccStatGrid.innerHTML=arr.length?arr.map(x=>{
     const hVal=Math.round(x.hours*10)/10;
-    const hStr=hVal>0?'<div style="font-size:.95rem;font-weight:700;color:var(--txt);margin-top:2px">⏱️ '+String(hVal).replace(".",",")+' Std.</div>':'';
-    return '<div style="padding:12px;border:1px solid var(--brd);border-left:5px solid '+x.color+';border-radius:10px;background:rgba(128,128,128,.05)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b>'+(x.code?'<span style="padding:1px 6px;border-radius:6px;background:'+x.color+';color:#fff;font-size:.76rem;font-weight:700">'+esc(x.code)+'</span>':'')+'</div><div style="font-size:1.4rem;font-weight:800;color:'+x.color+';margin-top:6px">'+x.days+' '+(x.days===1?'Tag':'Tage')+'</div>'+hStr+'</div>';
-  }).join(""):'<span style="color:var(--mut)">Keine Termine in diesem Zeitraum vorhanden.</span>';
+    const hStr=hVal>0?'<div style="font-size:.95rem;font-weight:700;color:var(--txt);margin-top:2px">⏱️ '+String(hVal).replace(".",",")+' '+(_en?'hrs':'Std.')+'</div>':'';
+    return '<div style="padding:12px;border:1px solid var(--brd);border-left:5px solid '+x.color+';border-radius:10px;background:rgba(128,128,128,.05)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b>'+(x.code?'<span style="padding:1px 6px;border-radius:6px;background:'+x.color+';color:#fff;font-size:.76rem;font-weight:700">'+esc(x.code)+'</span>':'')+'</div><div style="font-size:1.4rem;font-weight:800;color:'+x.color+';margin-top:6px">'+x.days+' '+(x.days===1?(_en?'Day':'Tag'):(_en?'Days':'Tage'))+'</div>'+hStr+'</div>';
+  }).join(""):'<span style="color:var(--mut)">'+(_en?'No events in this period.':'Keine Termine in diesem Zeitraum vorhanden.')+'</span>';
 }
 function printCalCenter(){
   const orig=ccTitle.textContent;
