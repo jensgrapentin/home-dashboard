@@ -766,6 +766,7 @@ async function load(){
   if(S.needs_setup||!_hasPid){openWizard();}
   applyStateObj();
 }
+try{const _ic=localStorage.getItem("hd_state_cache_"+pid());if(_ic){S=JSON.parse(_ic);applyStateObj();}}catch(e){}
 function getClkPrefs(){try{return Object.assign({style:"digital",tz:""},JSON.parse(localStorage.getItem("hd_clk_prefs")||"{}"));}catch(e){return{style:"digital",tz:""};}}
 function saveClkPrefs(){if(typeof clkStyleSel!=="undefined"&&typeof tzSel!=="undefined"){localStorage.setItem("hd_clk_prefs",JSON.stringify({style:clkStyleSel.value,tz:tzSel.value}));tickClock();}}
 function tickClock(){
