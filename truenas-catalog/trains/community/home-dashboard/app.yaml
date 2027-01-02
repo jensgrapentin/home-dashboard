@@ -5,7 +5,7 @@ categories:
 description: Lightweight, self-hosted bilingual family and server dashboard with multi-user profiles, Docker auto-discovery, live weather, and calendar/shift planner.
 home: https://github.com/jensgrapentin/home-dashboard
 host_mounts: []
-icon_url: https://https://githubusercontent.com/jensgrapentin/home-dashboard/main/icon.png
+icon_url: https://githubusercontent.com/jensgrapentin/home-dashboard/main/icon.png
 keywords:
   - dashboard
   - homelab
