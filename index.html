@@ -493,7 +493,7 @@ body.force-mobile #setMod .tabs button {
         <b style="display:block;margin-bottom:8px">⚡ Schnell-Vorlagen &amp; Kürzel</b>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <div style="display:flex;gap:6px">
-            <select id="mgrPreCal" style="flex:1"></select>
+            <select id="mgrPreCal" onchange="renderCcMgr()" style="flex:1"></select>
             <input id="mgrPreShort" maxlength="4" placeholder="Kürzel" style="width:72px;text-align:center;font-weight:700">
             <input type="color" id="mgrPreCol" value="#8b5cf6" style="width:38px;height:34px;padding:2px">
           </div>
@@ -1975,7 +1975,7 @@ function renderCcStats(){
 function renderCcMgr(){
   const cats=(S&&S.event_lists)||[];
   mgrCalList.innerHTML=cats.map(c=>'<div class="urow" style="padding:5px 8px;border-left:4px solid '+c.color+'"><b>'+esc(c.name)+'</b>'+(c.name!=="Allgemein"?'<button type="button" style="color:#ef4444;padding:2px 7px" onclick="mgrDelCal(&quot;'+c.name.replace(/"/g,'&quot;')+'&quot;)">✕</button>':'')+'</div>').join("");
-  const pres=(S&&S.event_presets)||[];
+  const selCal=(typeof mgrPreCal!=="undefined"&&mgrPreCal.value)||"Allgemein";const pres=((S&&S.event_presets)||[]).filter(p=>(p.list_name||"Allgemein")===selCal);
   mgrPreList.innerHTML=pres.map(p=>'<div class="urow" style="padding:5px 8px;border-left:4px solid '+p.color+'"><span>'+(p.short_code?'<b style="background:'+p.color+';color:#fff;padding:1px 5px;border-radius:4px;font-size:.74rem;margin-right:5px">'+esc(p.short_code)+'</b>':'')+'<b>'+esc(p.title)+'</b> <span style="font-size:.78rem;color:var(--mut)">('+esc(p.list_name)+')</span></span><button type="button" style="color:#ef4444;padding:2px 7px" onclick="mgrDelPre('+p.id+')">✕</button></div>').join("");
 }
 async function mgrAddCal(){const nm=mgrCalName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:mgrCalCol.value})});mgrCalName.value="";await load();renderCcMgr();}
