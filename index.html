@@ -199,6 +199,7 @@ body.force-mobile #setMod .tabs button {
   <form class="sb" onsubmit="doSearch(event)"><input id="q" autocomplete="off" onfocus="showHist()" oninput="render()" autofocus><div class="shist" id="sHistBox"></div><button class="pri" data-i18n="searchBtn"></button></form>
   <div class="top-actions">
     <div class="av-pill" id="avPillBox" onclick="toggleProfMenu(event)"><span id="curAv" class="av-img">👤</span><span id="curProfLbl" style="font-size:.88rem;font-weight:500;padding:0 4px">Standard</span><span style="font-size:.65rem;opacity:.7">▼</span><select id="profSel" hidden onchange="switchProf(this.value)"></select><div class="prof-menu" id="profMenu"></div></div>
+    <button type="button" id="openCalCenterBtn" onclick="openCalCenter()" style="white-space:nowrap">📆 Kalender</button>
     <button id="fsToggleBtn" onclick="toggleFullScreen()" title="Vollbild / Fullscreen">⛶</button>
     <select id="viewModeSel" aria-label="Ansicht" onchange="localStorage.setItem('hd_vmode',this.value);applyViewMode(this.value)"><option value="auto">🔄 Auto</option><option value="mobile">📱 Mobil</option><option value="desktop">🖥️ Desktop</option></select>
     <button id="editBtn" onclick="toggleEdit()">✏️</button>
@@ -245,7 +246,7 @@ body.force-mobile #setMod .tabs button {
       <div class="sbar-bg"><div class="sbar-fill" id="sysTmpBar" style="width:0%"></div></div>
     </div>
   </div>
-</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="openCalCenterBtn" onclick="openCalCenter()" style="white-space:nowrap">📆 Kalender</button><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Kalender ein-/ausblenden / Show / hide calendars">👁️</button><button id="allEvBtn" onclick="openAllEvMod()" style="white-space:nowrap">📋 Alle</button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
+</div></div><div class="ev-bar" id="evBar"><div class="ev-chips" id="evChips"></div><div class="row"><button type="button" id="evCatVisBtn" onclick="toggleEvVisPop()" title="Kalender ein-/ausblenden / Show / hide calendars">👁️</button><button id="allEvBtn" onclick="openAllEvMod()" style="white-space:nowrap">📋 Alle</button><button type="button" id="addEvMobBtn" class="pri" style="position:relative;z-index:25;touch-action:manipulation" onclick="openEvMod()" data-i18n="addEvBtn"></button></div></div><div id="editToolbar" style="display:none;margin-bottom:12px" class="row"><button class="pri" onclick="addCatPrompt()" data-i18n="addCatBtn"></button></div>
 <div id="sections"></div>
 <div class="modal" id="itemMod"><div class="mbox">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="itemTitle"></h3><button onclick="closeMod('itemMod')">✕</button></div>
@@ -436,6 +437,7 @@ body.force-mobile #setMod .tabs button {
   <div id="ccPaneView">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
       <div style="display:flex;gap:4px">
+        <button type="button" id="ccModeL" onclick="setCcMode('list')">📋 Liste</button>
         <button type="button" id="ccModeW" onclick="setCcMode('week')">Woche</button>
         <button type="button" id="ccModeM" class="pri" onclick="setCcMode('month')">Monat</button>
         <button type="button" id="ccModeY" onclick="setCcMode('year')">Jahr</button>
@@ -1790,7 +1792,7 @@ function switchCcTab(t){
   ccTab=t;["view","stat","mgr","exp"].forEach(k=>{const p=document.getElementById("ccPane"+k[0].toUpperCase()+k.slice(1)),b=document.getElementById("ccTab"+k[0].toUpperCase()+k.slice(1));if(p)p.style.display=(k===t)?"block":"none";if(b)b.className=(k===t)?"pri":"";});
   if(t==="view")renderCalCenter();if(t==="stat")renderCcStats();if(t==="mgr")renderCcMgr();
 }
-function setCcMode(m){ccMode=m;ccModeW.className=m==="week"?"pri":"";ccModeM.className=m==="month"?"pri":"";ccModeY.className=m==="year"?"pri":"";renderCalCenter();}
+function setCcMode(m){ccMode=m;if(typeof ccModeL!=="undefined")ccModeL.className=m==="list"?"pri":"";ccModeW.className=m==="week"?"pri":"";ccModeM.className=m==="month"?"pri":"";ccModeY.className=m==="year"?"pri":"";renderCalCenter();}
 function setStMode(m){stMode=m;stModeW.className=m==="week"?"pri":"";stModeM.className=m==="month"?"pri":"";stModeY.className=m==="year"?"pri":"";renderCcStats();}
 function navCc(dir){
   const mode=ccTab==="stat"?stMode:ccMode;
@@ -1805,6 +1807,34 @@ function openNewEvOnDate(ymd){closeMod("calCenterMod");openEvMod();evStartD.valu
 function renderCalCenter(){
   const calF=(typeof ccCalFilter!=="undefined"&&ccCalFilter.value)||"ALL",y=ccRefDate.getFullYear(),m=ccRefDate.getMonth(),today=isoYmd(new Date());
   const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],wdays=["Mo","Di","Mi","Do","Fr","Sa","So"];
+  if(ccMode==="list"){
+    const evs=((S&&S.events)||[]).filter(e=>calF==="ALL"||(e.list_name||"Allgemein")===calF);
+    ccPeriodLbl.textContent=(calF==="ALL"?"Alle Termine":calF)+" ("+evs.length+")";
+    ccGridWrap.innerHTML=evs.length?'<div style="display:grid;gap:6px">'+evs.map(e=>{
+      const c=e.color||evCatColor(e.list_name||"Allgemein");
+      return '<div class="urow" style="border-left:4px solid '+c+';padding:8px 10px;gap:10px;align-items:center">' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+            '<span>'+(e.notified?'🔔':'⏰')+'</span>' +
+            evOwnerBadge(e.profile_id) +
+            (e.short_code?'<span style="padding:1px 6px;border-radius:5px;background:'+c+';color:#fff;font-size:.75rem;font-weight:700">'+esc(e.short_code)+'</span>':'') +
+            '<span style="font-size:.74rem;padding:1px 6px;border-radius:6px;background:'+c+'22;color:'+c+';font-weight:600">'+esc(e.list_name||'Allgemein')+'</span>' +
+            '<b>'+esc(e.title)+'</b>' +
+          '</div>' +
+          '<div style="font-size:.78rem;color:var(--mut);margin-top:2px">'+fmtEvRange(e)+'</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
+          '<button style="padding:4px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',15)">+15m</button>' +
+          '<button style="padding:4px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',60)">+1h</button>' +
+          '<button style="padding:4px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',1440)">+1d</button>' +
+          '<button style="padding:4px 7px;font-size:.76rem" onclick="snoozeEvent('+e.id+',10080)">+1w</button>' +
+          '<button style="padding:4px 8px;font-size:.82rem" title="Edit" onclick="closeMod(&quot;calCenterMod&quot;);openEvMod('+e.id+')">✏️</button>' +
+          '<button style="padding:4px 8px;font-size:.82rem;color:#ef4444" title="Delete" onclick="delEvent('+e.id+').then(()=>renderCalCenter())">✕</button>' +
+        '</div>' +
+      '</div>';
+    }).join("")+'</div>':'<span style="color:var(--mut)">Keine Termine vorhanden.</span>';
+    return;
+  }
   if(ccMode==="month"){
     ccPeriodLbl.textContent=months[m]+" "+y;
     const first=new Date(y,m,1),startOff=(first.getDay()+6)%7,daysInM=new Date(y,m+1,0).getDate();
