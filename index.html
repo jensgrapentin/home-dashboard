@@ -498,7 +498,7 @@ body.force-mobile #setMod .tabs button {
             <input type="color" id="mgrPreCol" value="#8b5cf6" style="width:38px;height:34px;padding:2px">
           </div>
           <div style="display:flex;gap:6px">
-            <input id="mgrPreTitle" placeholder="Titel (z. B. Dienst 24, Urlaub, Krank)" style="flex:1">
+            <input id="mgrPreTitle" placeholder="Titel (z. B. Dienst 24, Tagdienst)" style="flex:1"><input type="number" id="mgrPreHours" step="0.5" min="0" placeholder="Std." title="Stunden pro Tag (optional)" style="width:68px;text-align:right">
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:.8rem"><input type="checkbox" id="mgrPreAllDay" checked> Ganzt.</label>
             <button type="button" class="pri" onclick="mgrAddPreset()">+</button>
           </div>
@@ -534,7 +534,7 @@ body.force-mobile #setMod .tabs button {
 </div></div>
 <div class="modal" id="evMod"><div class="mbox" style="width:520px;min-height:auto">
   <div class="row drag-hdr" style="justify-content:space-between"><h3 data-i18n="evTitle"></h3><button type="button" onclick="closeMod('evMod')">✕</button></div>
-  <input type="hidden" id="evEditId"><div style="display:flex;gap:6px"><input id="evName" style="flex:1" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()"><input id="evShort" maxlength="4" placeholder="Kürzel (z.B. 24, U, K)" style="width:140px;text-align:center;font-weight:700"></div>
+  <input type="hidden" id="evEditId"><div style="display:flex;gap:6px"><input id="evName" style="flex:1" data-ph="phEvName" onkeydown="if(event.key==='Enter')addEvent()"><input id="evShort" maxlength="4" placeholder="Kürzel (24, U)" style="width:105px;text-align:center;font-weight:700"><input type="number" id="evHours" step="0.5" min="0" placeholder="Std." title="Stunden pro Tag (optional)" style="width:68px;text-align:right"></div>
   <div class="g2">
     <div><label class="lbl" style="font-size:.78rem;color:var(--mut)" id="lblEvScope">👥 Gilt für</label><select id="evScope" style="width:100%"></select></div>
     <div>
@@ -926,7 +926,7 @@ function applyEvPreset(id){
   const p=((S&&S.event_presets)||[]).find(x=>x.id===id);
   if(!p)return;
   evName.value=p.title;
-  if(typeof evShort!=="undefined")evShort.value=p.short_code||"";
+  if(typeof evShort!=="undefined")evShort.value=p.short_code||"";if(typeof evHours!=="undefined")evHours.value=p.hours||"";
   evCustomCol.value=p.color||"#3b82f6";
   evAllDay.checked=Boolean(p.all_day);
   toggleEvAllDay();
@@ -935,7 +935,7 @@ function applyEvPreset(id){
 async function saveCurrentAsPreset(){
   const t=evName.value.trim();
   if(!t){evName.focus();return;}
-  await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:evList.value||"Allgemein",title:t,short_code:typeof evShort!=="undefined"?evShort.value.trim():"",color:evCustomCol.value,all_day:evAllDay.checked,repeat:evRep.value})});
+  await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:evList.value||"Allgemein",title:t,short_code:typeof evShort!=="undefined"?evShort.value.trim():"",hours:typeof evHours!=="undefined"?(parseFloat(evHours.value)||0):0,color:evCustomCol.value,all_day:evAllDay.checked,repeat:evRep.value})});
   await load();renderEvPresets();
 }
 async function delEvPreset(id){
@@ -1039,7 +1039,7 @@ function openEvMod(editId=null){
   evEditId.value=ev?ev.id:"";const _evH=evMod.querySelector("h3");if(_evH)_evH.textContent=ev?"✏️ Termin bearbeiten":(I18N[(S&&S.profile.lang)||"de"]||I18N.de).evTitle;
   calPop.style.display="none";newEvCatBox.style.display="none";
   if(ev){
-    evName.value=ev.title||"";if(typeof evShort!=="undefined")evShort.value=ev.short_code||"";
+    evName.value=ev.title||"";if(typeof evShort!=="undefined")evShort.value=ev.short_code||"";if(typeof evHours!=="undefined")evHours.value=ev.hours||"";
     evStartD.value=isoToDeDate((ev.event_dt||"").slice(0,10));
     evStartT.value=(ev.event_dt||"").slice(11,16)||"09:00";
     evAllDay.checked=Boolean(ev.all_day);
@@ -1055,7 +1055,7 @@ function openEvMod(editId=null){
     evStartD.value=isoToDeDate(now.toISOString().slice(0,10));evStartT.value=now.toTimeString().slice(0,5);
     evEndD.value="";evEndT.value="";evAllDay.checked=false;evHasEnd.checked=false;evRep.value="none";evNtfy.checked=true;
     toggleEvAllDay();toggleEvEnd();
-    evName.value="";if(typeof evShort!=="undefined")evShort.value="";
+    evName.value="";if(typeof evShort!=="undefined")evShort.value="";if(typeof evHours!=="undefined")evHours.value="";
     const _defCal=(typeof activeEvList!=="undefined"&&activeEvList!=="ALL")?activeEvList:"Allgemein";fillEvCatSelect(_defCal);if(typeof evCustomCol!=="undefined")evCustomCol.value=evCatColor(_defCal);renderEvPresets();
   }
   if(typeof evScope!=="undefined"&&S&&S.profiles){
@@ -1083,7 +1083,7 @@ async function addEvent(){
   const ad=evAllDay.checked,st=ad?"00:00":((evStartT.value.trim().length===5)?evStartT.value.trim():"09:00");
   let endDt="";
   if(evHasEnd.checked){const ed=deToIsoDate(evEndD.value.trim())||sd,et=ad?"23:59":((evEndT.value.trim().length===5)?evEndT.value.trim():st);endDt=ed+"T"+et;}
-  const payload={title:evName.value,short_code:typeof evShort!=="undefined"?evShort.value.trim():"",event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein",color:typeof evCustomCol!=="undefined"?evCustomCol.value:""};
+  const payload={title:evName.value,short_code:typeof evShort!=="undefined"?evShort.value.trim():"",hours:typeof evHours!=="undefined"?(parseFloat(evHours.value)||0):0,event_dt:sd+"T"+st,end_dt:endDt,all_day:ad,repeat:evRep.value,notify_ntfy:evNtfy.checked,profile_id:typeof evScope!=="undefined"?Number(evScope.value):0,list_name:evList.value||"Allgemein",color:typeof evCustomCol!=="undefined"?evCustomCol.value:""};
   const eid=evEditId.value;
   if(eid){await fetch("/api/events/"+eid,{method:"PUT",body:JSON.stringify(payload)});}
   else{await fetch("/api/events",{method:"POST",body:JSON.stringify(payload)});}
@@ -1913,6 +1913,7 @@ function renderCalCenter(){
 
 
 function calcEventHoursPerDay(e){
+  if(e.hours&&Number(e.hours)>0)return Number(e.hours);
   if(e.all_day){
     const sc=(e.short_code||"").trim(), ti=(e.title||"").toLowerCase();
     if(sc==="24"||ti.includes("24"))return 24;
@@ -1979,7 +1980,7 @@ function renderCcMgr(){
 }
 async function mgrAddCal(){const nm=mgrCalName.value.trim();if(!nm)return;await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:mgrCalCol.value})});mgrCalName.value="";await load();renderCcMgr();}
 async function mgrDelCal(nm){await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();renderCcMgr();}
-async function mgrAddPreset(){const t=mgrPreTitle.value.trim();if(!t)return;await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:mgrPreCal.value||"Allgemein",title:t,short_code:mgrPreShort.value.trim(),color:mgrPreCol.value,all_day:mgrPreAllDay.checked,repeat:"none"})});mgrPreTitle.value="";mgrPreShort.value="";await load();renderCcMgr();}
+async function mgrAddPreset(){const t=mgrPreTitle.value.trim();if(!t)return;await fetch("/api/event-presets",{method:"POST",body:JSON.stringify({list_name:mgrPreCal.value||"Allgemein",title:t,short_code:mgrPreShort.value.trim(),hours:typeof mgrPreHours!=="undefined"?(parseFloat(mgrPreHours.value)||0):0,color:mgrPreCol.value,all_day:mgrPreAllDay.checked,repeat:"none"})});mgrPreTitle.value="";mgrPreShort.value="";if(typeof mgrPreHours!=="undefined")mgrPreHours.value="";await load();renderCcMgr();}
 async function mgrDelPre(id){await fetch("/api/event-presets/"+id,{method:"DELETE"});await load();renderCcMgr();}
 function downloadIcsExport(){
   const evs=(S&&S.events)||[], crlf=String.fromCharCode(13,10);
