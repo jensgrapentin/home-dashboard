@@ -1149,6 +1149,7 @@ async function playGong(){
     });
   }catch(e){alert("Audio blockiert: "+e.message);}
 }
+load();
 setInterval(async()=>{
   if(!S)return;
   const r=await(await fetch("/api/status")).json();S.status=r.status||{};if(!editMode)render();
