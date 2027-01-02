@@ -210,7 +210,7 @@ body.force-mobile #setMod .tabs button {
   <div class="top-actions">
     <div class="av-pill" id="avPillBox" onclick="toggleProfMenu(event)"><span id="curAv" class="av-img">👤</span><span id="curProfLbl" style="font-size:.88rem;font-weight:500;padding:0 4px">Standard</span><span style="font-size:.65rem;opacity:.7">▼</span><select id="profSel" hidden onchange="switchProf(this.value)"></select><div class="prof-menu" id="profMenu"></div></div>
     <button type="button" id="openCalCenterBtn" onclick="openCalCenter()" style="white-space:nowrap">📆 Kalender</button>
-    <button id="fsToggleBtn" onclick="toggleFullScreen()" title="Vollbild / Fullscreen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+    <button id="fsToggleBtn" onclick="toggleFullScreen()" title="Vollbild / Fullscreen">⛶</button>
     <select id="viewModeSel" aria-label="Ansicht" onchange="localStorage.setItem('hd_vmode',this.value);applyViewMode(this.value)"><option value="auto">🔄 Auto</option><option value="mobile">📱 Mobil</option><option value="desktop">🖥️ Desktop</option></select>
     <button id="editBtn" onclick="toggleEdit()">✏️</button>
     <button onclick="openSet()">⚙️</button>
@@ -1070,7 +1070,7 @@ function openEvCatEdit(isEdit){if(isEdit){const cur=evList.value;editEvCatOld.va
 async function saveNewEvCat(){const nm=newEvCatName.value.trim();if(!nm)return;const old=editEvCatOld.value;if(old){await fetch("/api/event-lists/"+encodeURIComponent(old),{method:"PUT",body:JSON.stringify({name:nm,color:newEvCatCol.value})});}else{await fetch("/api/event-lists",{method:"POST",body:JSON.stringify({name:nm,color:newEvCatCol.value})});}editEvCatOld.value="";newEvCatName.value="";newEvCatBox.style.display="none";await load();fillEvCatSelect(nm);}
 async function delCurEvCat(){const nm=evList.value;if(!nm||nm==="Allgemein")return;await fetch("/api/event-lists/"+encodeURIComponent(nm),{method:"DELETE"});await load();fillEvCatSelect("Allgemein");}
 function openEvMod(editId=null){
-  if(document.body.classList.contains("edit")||(document.getElementById("editBtn")&&document.getElementById("editBtn").classList.contains("act"))||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing))return;
+  if(document.body.className.includes("edit")||(document.getElementById("editBtn")&&document.getElementById("editBtn").classList.contains("act"))||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing))return;
   const ev=editId?((S&&S.events||[]).find(x=>x.id===editId)):null;
   evEditId.value=ev?ev.id:"";const _evH=evMod.querySelector("h3");if(_evH)_evH.textContent=ev?"✏️ Termin bearbeiten":(I18N[(S&&S.profile.lang)||"de"]||I18N.de).evTitle;
   calPop.style.display="none";newEvCatBox.style.display="none";
@@ -1628,7 +1628,7 @@ async function hostPower(act){
   if(typeof origToggle==="function"){
     window.toggleEdit=function(){
       origToggle.apply(this,arguments);
-      const isEd=document.body.classList.contains("edit")||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing);
+      const isEd=document.body.className.includes("edit")||(typeof editMode!=="undefined"&&editMode)||(typeof editing!=="undefined"&&editing);
       ["clkBox","wBox"].forEach(id=>{
         const el=document.getElementById(id);
         if(!el)return;
@@ -1778,7 +1778,7 @@ async function startSetupReset(){
       mb.type = 'button';
       mb.className = 'max-mod-btn';
       mb.title = 'Maximieren / Wiederherstellen';
-      mb.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="5.5" x2="14" y2="5.5" stroke-width="2.2"/></svg>';
+      mb.textContent = '🗖';
       mb.style.cssText = 'padding:4px 8px;margin-right:4px';
       mb.onclick = (e) => {
         e.stopPropagation();
@@ -1790,7 +1790,7 @@ async function startSetupReset(){
           box.style.left = box.dataset.prevL || '';
           box.style.top = box.dataset.prevT || '';
           box.dataset.isMax = '0';
-          mb.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle"><rect x="2" y="2.5" width="12" height="11" rx="1.2"/><line x1="2" y1="5.5" x2="14" y2="5.5" stroke-width="2.2"/></svg>';
+          mb.textContent = '🗖';
         } else {
           box.dataset.prevW = box.style.width;
           box.dataset.prevH = box.style.height;
@@ -1805,7 +1805,7 @@ async function startSetupReset(){
           box.style.left = '';
           box.style.top = '';
           box.dataset.isMax = '1';
-          mb.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" style="vertical-align:middle"><path d="M5 4.5V2.5h9v9h-2"/><line x1="5" y1="4.2" x2="14" y2="4.2" stroke-width="2"/><rect x="2" y="5" width="9.5" height="8.5" rx="1"/><line x1="2" y1="7.2" x2="11.5" y2="7.2" stroke-width="2"/></svg>';
+          mb.textContent = '🗗';
         }
       };
       if (closeBtn.parentElement === hdr) {
